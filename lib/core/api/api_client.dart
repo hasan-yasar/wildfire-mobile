@@ -43,6 +43,12 @@ class ApiClient {
     );
   }
 
+  /// GET isteği atar ve JSON nesnesini döndürür. Özellik sınıfları (örn. AlertApi) bunu kullanır.
+  Future<Map<String, dynamic>> getJson(String path, {Map<String, dynamic>? query}) async {
+    final response = await _dio.get<Map<String, dynamic>>(path, queryParameters: query);
+    return response.data!;
+  }
+
   void close() => _dio.close(force: true);
 }
 
