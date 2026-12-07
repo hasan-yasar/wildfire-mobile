@@ -35,6 +35,13 @@ class AlertApi {
     return AlertSummary.fromJson(await _client.getJson('/api/alerts/summary'));
   }
 
+  /// PATCH /api/alerts/{id}/status {"status": "ACKNOWLEDGED"} → güncellenmiş alarm.
+  /// "Kim işaretledi" bilgisini göndermiyoruz: backend onu token'dan alıyor (başkası adına işaretleme yok).
+  /// Hatalar: 409 (başkası önce işaretledi), 403 (reopen sadece ADMIN), 404 (alarm yok).
+  Future<Alert> changeStatus(int id, AlertStatus status) async {
+    return Alert.fromJson(await _client.patchJson('/api/alerts/$id/status', {'status': status.wire}));
+  }
+
   /// GET /api/alerts/{id}/image (JPEG). Sadece alert.hasImage == true ise çağrılmalı.
   Future<Uint8List> image(int id) {
     return _client.getBytes('/api/alerts/$id/image');

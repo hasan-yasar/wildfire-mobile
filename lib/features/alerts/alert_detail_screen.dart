@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/format/time_format.dart';
+import '../auth/auth_notifier.dart';
 import 'alert_models.dart';
 import 'alert_providers.dart';
+import 'alert_status_actions.dart';
 import 'alert_tile.dart';
 
 class AlertDetailScreen extends ConsumerWidget {
@@ -15,9 +17,19 @@ class AlertDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(alertDetailProvider(alertId));
+    final auth = ref.watch(authProvider).value;
+    final isAdmin = auth is SignedIn && auth.isAdmin;
+
+    // Alttaki butonlar: alarm yüklendiyse ve bu kullanıcının yapabileceği bir işlem varsa.
+    // detail.value: yenilenirken de son bilinen alarmı verir → çubuk yanıp sönmez.
+    final alert = detail.value;
+    final actions = alert != null && AlertStatusActions.hasActions(alert, isAdmin: isAdmin)
+        ? AlertStatusActions(alert: alert)
+        : null;
 
     return Scaffold(
       appBar: AppBar(title: Text('Alert #$alertId')),
+      bottomNavigationBar: actions,
       body: detail.when(
         data: (alert) => RefreshIndicator(
           onRefresh: () async {

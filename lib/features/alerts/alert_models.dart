@@ -19,7 +19,7 @@ enum AlertStatus {
   falseAlarm('FALSE_ALARM');
 
   const AlertStatus(this.wire);
-  final String wire; // 10. adımda PATCH isteğinde backend'e bu gönderilecek
+  final String wire; // backend'in JSON'daki adı (PATCH isteğinde de bu gönderilir)
 
   static AlertStatus fromWire(String value) => values.firstWhere(
         (s) => s.wire == value,

@@ -90,6 +90,12 @@ class ApiClient {
     return response.data;
   }
 
+  /// PATCH isteği atar (gövde JSON) ve güncellenmiş nesneyi döndürür (örn. alarm durumu değişikliği).
+  Future<Map<String, dynamic>> patchJson(String path, Map<String, dynamic> body) async {
+    final response = await _dio.patch<Map<String, dynamic>>(path, data: body);
+    return response.data!;
+  }
+
   /// GET isteği atar ve ham byte'ları döndürür (örn. JPEG fotoğraf).
   Future<Uint8List> getBytes(String path) async {
     final response = await _dio.get<List<int>>(
