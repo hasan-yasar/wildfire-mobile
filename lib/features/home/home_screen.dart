@@ -6,7 +6,7 @@ import '../alerts/alert_list_notifier.dart';
 import '../alerts/alert_models.dart';
 import '../alerts/alert_providers.dart';
 import '../alerts/alert_tile.dart';
-import '../settings/server_address_dialog.dart';
+import '../auth/auth_notifier.dart';
 import 'summary_card.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -20,16 +20,8 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Wildfire Alerts'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: 'Server address',
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (_) => const ServerAddressDialog(),
-            ),
-          ),
-        ],
+        // Sunucu adresi ayarı giriş ekranına taşındı: oturum açıkken adres değişirse token o sunucuya ait olmaz
+        actions: const [_AccountMenu()],
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -142,6 +134,37 @@ class _FilterChips extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+/// Sağ üstteki hesap menüsü: kim olarak girildiği + çıkış
+class _AccountMenu extends ConsumerWidget {
+  const _AccountMenu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // AuthGate bu ekranı sadece SignedIn iken gösterir; yine de güvenli olsun diye "is" kontrolü
+    final auth = ref.watch(authProvider).value;
+    final user = auth is SignedIn ? auth : null;
+
+    return PopupMenuButton<void>(
+      icon: const Icon(Icons.account_circle),
+      tooltip: 'Account',
+      itemBuilder: (context) => [
+        PopupMenuItem<void>(
+          enabled: false, // sadece bilgi
+          child: ListTile(
+            leading: const Icon(Icons.person),
+            title: Text(user?.username ?? ''),
+            subtitle: Text(user == null ? '' : (user.isAdmin ? 'Admin' : 'Operator')),
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem<void>(
+          onTap: () => ref.read(authProvider.notifier).logout(),
+          child: const ListTile(leading: Icon(Icons.logout), title: Text('Sign out')),
+        ),
+      ],
     );
   }
 }

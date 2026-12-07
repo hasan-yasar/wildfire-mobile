@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/config/server_config.dart';
-import 'features/home/home_screen.dart';
+import 'features/auth/auth_gate.dart';
 
 Future<void> main() async {
   // runApp'ten önce bir eklenti (shared_preferences) kullanacağımız için gerekli
@@ -27,7 +27,7 @@ class WildfireApp extends StatelessWidget {
     return MaterialApp(
       title: 'Wildfire Alerts',
       theme: ThemeData(colorSchemeSeed: Colors.deepOrange), // 13. adımda profesyonelleşecek
-      home: const HomeScreen(),
+      home: const AuthGate(), // giriş yoksa LoginScreen, varsa HomeScreen
     );
   }
 }
