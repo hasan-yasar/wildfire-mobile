@@ -25,6 +25,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // Oturum kendiliğinden kapandıysa (refresh token reddedildi) sebebini göster
+    final auth = ref.read(authProvider).value;
+    if (auth is SignedOut) {
+      _error = auth.message;
+    }
+  }
+
+  @override
   void dispose() {
     _usernameController.dispose();
     _passwordController.dispose();

@@ -4,55 +4,69 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../auth/token_refresher.dart';
 import '../auth/token_storage.dart';
 import '../config/server_config.dart';
+import 'auth_interceptors.dart';
 
 /// Uygulamadaki tek API istemcisi. Sunucu adresi değişince yeniden oluşturulur.
 final apiClientProvider = Provider<ApiClient>((ref) {
   final baseUrl = ref.watch(serverUrlProvider); // adres değişirse bu provider yeniden çalışır
-  final client = ApiClient(baseUrl, ref.read(accessTokenHolderProvider));
+  final refresher = ref.watch(tokenRefresherProvider);
+  final client = ApiClient(
+    baseUrl,
+    ref.read(accessTokenHolderProvider),
+    refresh: refresher.refresh,
+    onSessionExpired: () => ref.read(sessionExpiredProvider.notifier).signal(),
+  );
   ref.onDispose(client.close); // eski istemcinin bağlantılarını kapat
   return client;
 });
 
 class ApiClient {
-  ApiClient(String baseUrl, this._accessToken)
-      : _dio = Dio(BaseOptions(
-    baseUrl: baseUrl,
-    connectTimeout: const Duration(seconds: 5),  // sunucuya bağlanma süresi
-    receiveTimeout: const Duration(seconds: 10), // yanıtın gelme süresi (fotoğraflar için biraz uzun)
-  )) {
-    // Her isteğe "Authorization: Bearer <access token>" ekle (token varsa).
-    // 10.8'de buraya 401 gelince refresh yapan mantık eklenecek.
-    _dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (options, handler) {
-        final token = _accessToken.value;
-        if (token != null && !_isTokenEndpoint(options.path)) {
-          options.headers['Authorization'] = 'Bearer $token';
-        }
-        handler.next(options);
-      },
-    ));
+  ApiClient(
+    String baseUrl,
+    AccessTokenHolder accessToken, {
+    required Future<RefreshResult> Function() refresh,
+    required void Function() onSessionExpired,
+  })  : _dio = Dio(_options(baseUrl)),
+        _retryDio = Dio(_options(baseUrl)) {
+    _dio.interceptors.addAll([
+      AuthHeaderInterceptor(accessToken),         // her isteğe Bearer token
+      AuthRetryInterceptor(                        // 401 → bir kez refresh → tekrar dene
+        accessToken: accessToken,
+        refresh: refresh,
+        onSessionExpired: onSessionExpired,
+        retryDio: _retryDio,
+      ),
+    ]);
 
     if (kDebugMode) {
       // İstekleri Run penceresinde (⌘4) göster.
-      // requestHeader: false → Authorization (token) başlığı loga düşmesin.
-      _dio.interceptors.add(LogInterceptor(
-        requestHeader: false,
-        responseHeader: false,
-        responseBody: false,
-        logPrint: (line) => debugPrint('[API] $line'),
-      ));
+      // Token'lar loga düşmesin:
+      //   requestHeader: false → Authorization başlığı yazılmaz
+      //   request: false       → options.extra yazılmaz (içinde gönderilen token var: auth_sent_token).
+      //                          Adres (uri) yine de yazılır.
+      for (final dio in [_dio, _retryDio]) {
+        dio.interceptors.add(LogInterceptor(
+          request: false,
+          requestHeader: false,
+          responseHeader: false,
+          responseBody: false,
+          logPrint: (line) => debugPrint('[API] $line'),
+        ));
+      }
     }
   }
 
-  final Dio _dio;
-  final AccessTokenHolder _accessToken;
+  static BaseOptions _options(String baseUrl) => BaseOptions(
+        baseUrl: baseUrl,
+        connectTimeout: const Duration(seconds: 5),  // sunucuya bağlanma süresi
+        receiveTimeout: const Duration(seconds: 10), // yanıtın gelme süresi (fotoğraflar için biraz uzun)
+      );
 
-  /// login/refresh/logout'a token GÖNDERMİYORUZ. Spring, Authorization başlığı olan her isteği doğrulamaya
-  /// çalışır; süresi dolmuş bir access token'la "refresh" isteği atarsak, herkese açık adres olsa bile 401 alırdık.
-  static bool _isTokenEndpoint(String path) =>
-      path == '/api/auth/login' || path == '/api/auth/refresh' || path == '/api/auth/logout';
+  final Dio _dio;
+  final Dio _retryDio; // 401 sonrası tekrar denemeler (AuthRetryInterceptor)
 
   /// GET /api/ping → backend ayakta mı?
   Future<({String status, DateTime serverTime})> ping() async {
@@ -85,7 +99,10 @@ class ApiClient {
     return Uint8List.fromList(response.data!);
   }
 
-  void close() => _dio.close(force: true);
+  void close() {
+    _dio.close(force: true);
+    _retryDio.close(force: true);
+  }
 }
 
 /// Hataları kullanıcıya gösterilecek kısa İngilizce mesajlara çevirir.

@@ -35,12 +35,6 @@ class AuthApi {
     return TokenPair.fromJson(json!);
   }
 
-  /// POST /api/auth/refresh → yeni access + YENİ refresh token (eskisi artık geçersiz)
-  Future<TokenPair> refresh(String refreshToken) async {
-    final json = await _client.postJson('/api/auth/refresh', {'refreshToken': refreshToken});
-    return TokenPair.fromJson(json!);
-  }
-
   /// POST /api/auth/logout → 204
   Future<void> logout(String refreshToken) async {
     await _client.postJson('/api/auth/logout', {'refreshToken': refreshToken});

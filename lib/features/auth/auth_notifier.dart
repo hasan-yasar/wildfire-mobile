@@ -1,7 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/token_refresher.dart';
 import '../../core/auth/token_storage.dart';
 import 'auth_api.dart';
 
@@ -12,7 +12,10 @@ sealed class AuthState {
 }
 
 class SignedOut extends AuthState {
-  const SignedOut();
+  const SignedOut({this.message});
+
+  /// Giriş ekranında gösterilecek bilgi (örn. oturum süresi doldu). Normal çıkışta null.
+  final String? message;
 }
 
 class SignedIn extends AuthState {
@@ -35,31 +38,24 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// Böylece kullanıcı her açılışta şifre girmek zorunda kalmaz.
   @override
   Future<AuthState> build() async {
-    final storage = ref.read(tokenStorageProvider);
-    final stored = await storage.readRefreshToken();
-    if (stored == null) {
-      return const SignedOut();
-    }
-    try {
-      final tokens = await ref.read(authApiProvider).refresh(stored);
-      return await _startSession(tokens);
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 401) {
-        // Token süresi dolmuş, iptal edilmiş ya da tekrar kullanılmış → giriş ekranı
-        await storage.clear();
-        return const SignedOut();
-      }
-      // Ağ hatası: token'ı SİLME (sunucu geri gelince hâlâ geçerli). Hata ekranı + "Retry" gösterilecek.
-      rethrow;
-    }
+    // ApiClient "refresh token da reddedildi" sinyali verirse oturumu kapat (10.8)
+    ref.listen(sessionExpiredProvider, (_, _) => _onSessionExpired());
+
+    // Ağ hatasında DioException fırlar → AsyncError → hata ekranı + Retry (token SİLİNMEZ)
+    final result = await ref.read(tokenRefresherProvider).refresh();
+    return switch (result) {
+      RefreshResult.refreshed => await _currentUser(),
+      RefreshResult.rejected => const SignedOut(), // kayıtlı token yok ya da geçersiz → giriş ekranı
+    };
   }
 
   /// Giriş ekranı çağırır. Hata fırlatırsa (yanlış şifre, 429, ağ) ekran kendisi gösterir;
   /// state değişmez, yani kullanıcı giriş ekranında kalır.
   Future<void> login(String username, String password) async {
     final tokens = await ref.read(authApiProvider).login(username, password);
-    final session = await _startSession(tokens);
-    state = AsyncData(session);
+    ref.read(accessTokenHolderProvider).value = tokens.accessToken;              // bellekte
+    await ref.read(tokenStorageProvider).saveRefreshToken(tokens.refreshToken); // şifreli depoda
+    state = AsyncData(await _currentUser());
   }
 
   /// Çıkış: önce telefondaki token'ları sil (internet olmasa bile çıkış gerçekleşsin),
@@ -80,10 +76,16 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
   }
 
-  /// Token'ları yerleştirir ve kim olduğumuzu sunucuya sorar.
-  Future<SignedIn> _startSession(TokenPair tokens) async {
-    ref.read(accessTokenHolderProvider).value = tokens.accessToken;   // bellekte
-    await ref.read(tokenStorageProvider).saveRefreshToken(tokens.refreshToken); // şifreli depoda
+  /// Uygulama kullanılırken refresh token da reddedildi (30 gün doldu, admin iptal etti, tekrar kullanım...).
+  /// Token'ları TokenRefresher zaten sildi; biz sadece giriş ekranına geçip sebebini söylüyoruz.
+  void _onSessionExpired() {
+    if (state.value is SignedIn) {
+      state = const AsyncData(SignedOut(message: 'Your session has expired. Please sign in again.'));
+    }
+  }
+
+  /// Token'ın kime ait olduğunu sunucuya sorar (aynı zamanda token'ın çalıştığını doğrular).
+  Future<SignedIn> _currentUser() async {
     final me = await ref.read(authApiProvider).me();
     return SignedIn(username: me.username, role: me.role);
   }
