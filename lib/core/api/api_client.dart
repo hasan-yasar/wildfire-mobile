@@ -50,6 +50,16 @@ class ApiClient {
   }
 
   void close() => _dio.close(force: true);
+
+
+  /// GET isteği atar ve ham byte'ları döndürür (örn. JPEG fotoğraf).
+  Future<Uint8List> getBytes(String path) async {
+    final response = await _dio.get<List<int>>(
+      path,
+      options: Options(responseType: ResponseType.bytes), // JSON değil, ham veri bekle
+    );
+    return Uint8List.fromList(response.data!);
+  }
 }
 
 /// Hataları kullanıcıya gösterilecek kısa İngilizce mesajlara çevirir.

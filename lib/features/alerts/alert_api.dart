@@ -4,6 +4,8 @@ import '../../core/api/api_client.dart';
 import '../../core/api/page_response.dart';
 import 'alert_models.dart';
 
+import 'dart:typed_data';
+
 /// ApiClient'ı watch ediyor: sunucu adresi değişince AlertApi de yeniden oluşur.
 final alertApiProvider = Provider<AlertApi>((ref) => AlertApi(ref.watch(apiClientProvider)));
 
@@ -31,5 +33,10 @@ class AlertApi {
   /// GET /api/alerts/summary
   Future<AlertSummary> summary() async {
     return AlertSummary.fromJson(await _client.getJson('/api/alerts/summary'));
+  }
+
+  /// GET /api/alerts/{id}/image (JPEG). Sadece alert.hasImage == true ise çağrılmalı.
+  Future<Uint8List> image(int id) {
+    return _client.getBytes('/api/alerts/$id/image');
   }
 }

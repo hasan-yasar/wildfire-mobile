@@ -1,0 +1,224 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/format/time_format.dart';
+import 'alert_models.dart';
+import 'alert_providers.dart';
+import 'alert_tile.dart';
+
+class AlertDetailScreen extends ConsumerWidget {
+  const AlertDetailScreen({super.key, required this.alertId});
+
+  final int alertId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(alertDetailProvider(alertId));
+
+    return Scaffold(
+      appBar: AppBar(title: Text('Alert #$alertId')),
+      body: detail.when(
+        data: (alert) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(alertDetailProvider(alertId)); // sadece bilgiler; fotoğraf değişmez
+            try {
+              await ref.read(alertDetailProvider(alertId).future);
+            } catch (_) {
+              // Hata ekranda gösteriliyor
+            }
+          },
+          child: _AlertDetailBody(alert: alert),
+        ),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.cloud_off, size: 48),
+                const SizedBox(height: 12),
+                Text(friendlyErrorMessage(error), textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => ref.invalidate(alertDetailProvider(alertId)),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AlertDetailBody extends StatelessWidget {
+  const _AlertDetailBody({required this.alert});
+
+  final Alert alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isFire = alert.type == AlertType.fire;
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Fotoğraf sadece backend "var" diyorsa istenir (gereksiz 404 isteği olmasın)
+        if (alert.hasImage)
+          _AlertImage(alertId: alert.id)
+        else
+          const _ImagePlaceholder(icon: Icons.image_not_supported, text: 'No image captured'),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Icon(
+              isFire ? Icons.local_fire_department : Icons.cloud,
+              color: isFire ? colors.error : colors.onSurfaceVariant,
+              size: 32,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                isFire ? 'Fire detected' : 'Smoke detected',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+            AlertStatusChip(status: alert.status),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _Section(title: 'Detection', rows: [
+          ('Camera', '${alert.cameraName} (#${alert.cameraId})'),
+          ('Confidence', '${(alert.confidence * 100).round()}%'),
+          ('Detected at', formatDateTime(alert.detectedAt)),
+          ('Received at', formatDateTime(alert.receivedAt)),
+        ]),
+        // Ferit'in zamansal analizi. Elle eklenen alarmlarda null olabilir → "—"
+        _Section(title: 'Temporal analysis', rows: [
+          (
+          'Persistence',
+          alert.persistenceHits == null || alert.windowSize == null
+              ? '—'
+              : '${alert.persistenceHits} / ${alert.windowSize} frames',
+          ),
+          (
+          'Growth ratio',
+          alert.growthRatio == null ? '—' : '${alert.growthRatio!.toStringAsFixed(2)}×',
+          ),
+          (
+          'Time to detection',
+          alert.timeToDetectionSec == null ? '—' : '${alert.timeToDetectionSec!.toStringAsFixed(2)} s',
+          ),
+        ]),
+        // Biri müdahale ettiyse kim ve ne zaman
+        if (alert.handledBy != null)
+          _Section(title: 'Handling', rows: [
+            ('Handled by', alert.handledBy!),
+            ('Handled at', alert.handledAt == null ? '—' : formatDateTime(alert.handledAt!)),
+          ]),
+      ],
+    );
+  }
+}
+
+/// Başlık + "etiket: değer" satırlarından oluşan kart
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.rows});
+
+  final String title;
+  final List<(String, String)> rows; // (etiket, değer) çiftleri
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            for (final (label, value) in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(label, style: TextStyle(color: colors.onSurfaceVariant))),
+                    Text(value, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AlertImage extends ConsumerWidget {
+  const _AlertImage({required this.alertId});
+
+  final int alertId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final image = ref.watch(alertImageProvider(alertId));
+
+    return image.when(
+      data: (bytes) => ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: AspectRatio(
+          aspectRatio: 16 / 9, // Ferit'in kareleri 960x540
+          child: Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            // Gelen veri bozuk bir JPEG ise uygulama çökmesin
+            errorBuilder: (_, _, _) =>
+            const _ImagePlaceholder(icon: Icons.broken_image, text: 'Image is corrupted'),
+          ),
+        ),
+      ),
+      loading: () => const _ImagePlaceholder(icon: Icons.image, text: 'Loading image…'),
+      error: (_, _) => const _ImagePlaceholder(icon: Icons.broken_image, text: 'Could not load the image'),
+    );
+  }
+}
+
+class _ImagePlaceholder extends StatelessWidget {
+  const _ImagePlaceholder({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ColoredBox(
+          color: colors.surfaceContainerHighest,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 40, color: colors.onSurfaceVariant),
+              const SizedBox(height: 8),
+              Text(text, style: TextStyle(color: colors.onSurfaceVariant)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

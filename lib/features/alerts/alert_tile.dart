@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/time_format.dart';
 import 'alert_models.dart';
+import 'alert_detail_screen.dart';
 
 /// Listedeki tek bir alarm satırı
 class AlertTile extends StatelessWidget {
@@ -28,15 +29,17 @@ class AlertTile extends StatelessWidget {
           '${isFire ? 'Fire' : 'Smoke'} · ${(alert.confidence * 100).round()}% · '
               '${formatRelative(alert.receivedAt)}',
         ),
-        trailing: _StatusChip(status: alert.status),
-        // onTap: 9.6'da detay ekranı
+        trailing: AlertStatusChip(status: alert.status),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: alert.id)),
+        ),
       ),
     );
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
+class AlertStatusChip extends StatelessWidget {
+  const AlertStatusChip({super.key, required this.status});
 
   final AlertStatus status;
 
