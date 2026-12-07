@@ -45,7 +45,9 @@ class AlertListNotifier extends AsyncNotifier<AlertListState> {
   /// İlk sayfa. Sunucu adresi değişirse (alertApiProvider watch) baştan çalışır.
   @override
   Future<AlertListState> build() async {
-    final page = await ref.read(alertApiProvider).list(status: status, page: _nextPage, size: _pageSize);    _nextPage = 1;
+    // Her zaman 0. sayfa: build() yenilemede (aşağı çekme, invalidate) tekrar çalışınca da baştan başlasın
+    final page = await ref.read(alertApiProvider).list(status: status, page: 0, size: _pageSize);
+    _nextPage = 1;
     return AlertListState(items: page.items, hasNext: page.hasNext);
   }
 
@@ -56,7 +58,8 @@ class AlertListNotifier extends AsyncNotifier<AlertListState> {
 
     state = AsyncData(current.copyWith(isLoadingMore: true));
     try {
-      final page = await ref.read(alertApiProvider).list(page: _nextPage, size: _pageSize);
+      // status: ilk sayfayla aynı filtre (yoksa "New" listesine diğer durumlar karışır)
+      final page = await ref.read(alertApiProvider).list(status: status, page: _nextPage, size: _pageSize);
       if (!ref.mounted) return; // beklerken ekran kapandıysa sonucu bırak
 
       // Sayfa kayması: yeni alarm geldiyse bir önceki sayfanın son öğesi tekrar gelebilir
