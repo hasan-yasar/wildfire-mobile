@@ -46,16 +46,25 @@ class _StatusChip extends StatelessWidget {
 
     // switch ifadesi + record: üç değeri birden seçiyoruz.
     // Enum'a yeni bir durum eklenirse burası derlenmez → unutma imkânı yok.
-    final (label, background, foreground) = switch (status) {
-      AlertStatus.newAlert => ('New', colors.error, colors.onError),
-      AlertStatus.acknowledged => ('Acknowledged', colors.tertiaryContainer, colors.onTertiaryContainer),
-      AlertStatus.falseAlarm => ('False alarm', colors.surfaceContainerHighest, colors.onSurfaceVariant),
+    final (background, foreground) = switch (status) {
+      AlertStatus.newAlert => (colors.error, colors.onError),
+      AlertStatus.acknowledged => (colors.tertiaryContainer, colors.onTertiaryContainer),
+      AlertStatus.falseAlarm => (colors.surfaceContainerHighest, colors.onSurfaceVariant),
     };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(12)),
-      child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: foreground)),
+      child: Text(status.label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: foreground)),
     );
   }
+}
+
+/// Durumların ekranda görünen adları (etiket ve filtre aynı metni kullanır)
+extension AlertStatusLabel on AlertStatus {
+  String get label => switch (this) {
+    AlertStatus.newAlert => 'New',
+    AlertStatus.acknowledged => 'Acknowledged',
+    AlertStatus.falseAlarm => 'False alarm',
+  };
 }

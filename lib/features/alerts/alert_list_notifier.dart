@@ -31,19 +31,21 @@ class AlertListState {
     );
   }
 }
-
-final alertListProvider =
-AsyncNotifierProvider.autoDispose<AlertListNotifier, AlertListState>(AlertListNotifier.new);
+/// Parametre: hangi durum (null = hepsi). Her filtre için ayrı bir liste örneği.
+final alertListProvider = AsyncNotifierProvider.autoDispose
+    .family<AlertListNotifier, AlertListState, AlertStatus?>(AlertListNotifier.new);
 
 class AlertListNotifier extends AsyncNotifier<AlertListState> {
+  AlertListNotifier(this.status); // Riverpod 3: family parametresi constructor'a gelir
+
+  final AlertStatus? status;
   static const _pageSize = 20;
   int _nextPage = 0;
 
   /// İlk sayfa. Sunucu adresi değişirse (alertApiProvider watch) baştan çalışır.
   @override
   Future<AlertListState> build() async {
-    final page = await ref.watch(alertApiProvider).list(page: 0, size: _pageSize);
-    _nextPage = 1;
+    final page = await ref.read(alertApiProvider).list(status: status, page: _nextPage, size: _pageSize);    _nextPage = 1;
     return AlertListState(items: page.items, hasNext: page.hasNext);
   }
 
@@ -72,4 +74,13 @@ class AlertListNotifier extends AsyncNotifier<AlertListState> {
       state = AsyncData(current.copyWith(isLoadingMore: false, loadMoreError: e));
     }
   }
+}
+/// Ana ekrandaki seçili filtre (null = All). Detay ekranından dönünce korunur.
+final alertFilterProvider = NotifierProvider<AlertFilterNotifier, AlertStatus?>(AlertFilterNotifier.new);
+
+class AlertFilterNotifier extends Notifier<AlertStatus?> {
+  @override
+  AlertStatus? build() => null;
+
+  void select(AlertStatus? status) => state = status;
 }
