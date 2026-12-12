@@ -26,12 +26,19 @@ kararları ve yol haritası oradaki `CLAUDE.md`'de — önce onu oku.** Bu dosya
 - ⚠️ **Hot restart APK'yı değiştirmez.** Uygulama kapatılıp açılınca telefonda **kurulu** sürüm çalışır. Native eklenti,
   Gradle/manifest değişikliği ya da "uygulama kapalıyken" testi öncesinde **Stop ■ + Run ▶** ile tam kurulum yap;
   `adb shell dumpsys package com.coreai.wildfire | grep lastUpdateTime` ile doğrula.
+- ⚠️ **Hot restart açık HTTP bağlantılarını da kapatmaz** (süreç aynı kalır). Yayın/ağ kodu değiştiyse eski kodun açık bıraktığı
+  yayınlar backend'de izleyici sayısını doldurabilir (429 "Too many streams open") → `adb shell am force-stop com.coreai.wildfire` + Run ▶.
 - Xiaomi (HyperOS): uygulamanın **Otomatik başlatma** izni açık ve pil tasarrufu **"Kısıtlama yok"** olmalı
   (Ayarlar → Uygulamalar → Uygulamaları yönet → Wildfire; otomatik başlatma bulunamazsa Güvenlik uygulaması → Otomatik başlatma).
   Aynı sayfada **"Kullanılmıyorsa uygulama etkinliğini duraklat" kapalı** olmalı (Android app hibernation: aylarca açılmayan
   uygulamanın bildirimlerini durdurur). Hasan'ın telefonunda üçü de 12 Aralık'ta ayarlandı. Debug'da `LogInterceptor` açık.
-- Sunucu adresi uygulama içinden ayarlanıyor (giriş ekranındaki "Server" kartı; `shared_preferences`).
-  Mac IP'si değişirse: `ipconfig getifaddr en0` → `http://IP:8080`. Düz HTTP sadece debug'da (`src/debug/AndroidManifest.xml`).
+- **Sunucu adresi: `http://localhost:8080` (adb reverse tüneli; 12. adım kararı).** Telefondaki localhost:8080 adb üzerinden
+  Mac'teki Spring'e gider → Mac'in IP'si/ağı değişse de adres değişmez. Tünel adb **bağlantısına** ait: kablosuz adb yeniden
+  bağlanınca kaybolur. Çözüm: bir terminalde `./tools/adb_reverse.sh --watch` açık kalsın (5 sn'de bir kontrol, kopunca yeniden
+  kurar; tek sefer için `--watch`'sız). adb "offline" ise betik bir şey yapamaz → Android Studio'dan yeniden bağlan.
+  Doğrulama: `adb shell "toybox nc -z -w 3 127.0.0.1 8080"`. (Tailscale denendi, macOS sistem uzantısı kurulamadı.)
+  Adres yine uygulama içinden değiştirilebilir (giriş ekranındaki "Server" kartı; `shared_preferences`); IP ile kullanmak
+  için `ipconfig getifaddr en0` → `http://IP:8080`. Düz HTTP sadece debug'da (`src/debug/AndroidManifest.xml`).
 
 ## Yapı
 
@@ -39,7 +46,8 @@ kararları ve yol haritası oradaki `CLAUDE.md`'de — önce onu oku.** Bu dosya
 lib/
   main.dart                       Firebase + LocalNotifications.init (runApp'ten önce) → ProviderScope (override'lar) → AuthGate
   core/                           (features'ı tanımaz; bağımlılık hep features → core)
-    api/api_client.dart           tek HTTP istemcisi (dio): getJson/postJson/putJson/patchJson/deleteJson/getBytes, friendlyErrorMessage
+    api/api_client.dart           tek HTTP istemcisi (dio): getJson/getJsonList/postJson/putJson/patchJson/deleteJson/getBytes/getStream, friendlyErrorMessage
+    api/mjpeg_parser.dart         MJPEG ayrıştırıcı (backend'in Content-Length'li parçaları) + mjpegFrames(stream)
     api/auth_interceptors.dart    AuthHeaderInterceptor (Bearer) + AuthRetryInterceptor (QueuedInterceptor, 401 → refresh → retry)
     api/page_response.dart        PageResponse<T>
     auth/token_storage.dart       TokenStorage (refresh token, flutter_secure_storage) + AccessTokenHolder (bellekte)
@@ -48,13 +56,18 @@ lib/
     format/time_format.dart
   features/
     auth/   auth_api, auth_notifier (AuthState: SignedIn/SignedOut), auth_gate, login_screen (+ ServerAddressTile)
-    alerts/ alert_api, alert_models, alert_providers, alert_list_notifier, alert_tile, alert_detail_screen, alert_status_actions
-    home/   home_screen (filtre + liste + hesap menüsü), summary_card
+    shell/  app_shell (alt NavigationBar: Cameras | Alerts | Account; IndexedStack + TickerMode; Alerts'te NEW rozeti)
+    cameras/ camera_api (Camera, camerasProvider), cameras_tab (2 sütunlu ızgara), camera_tile (+ CameraHeader),
+             mjpeg_view (canlı oynatıcı), camera_fullscreen_page (yatay PageView), camera_status_polling (5 sn mixin)
+    alerts/ alerts_tab (filtre + özet + liste), summary_card, alert_api, alert_models, alert_providers, alert_list_notifier,
+            alert_tile, alert_detail_screen, alert_status_actions
+    account/ account_tab (kullanıcı, sunucu, bildirim izni, çıkış)
     settings/ server_address_dialog
     notifications/ push_token_service (FCM token kaydı), notification_permission (izin + uyarı kartı),
                    local_notifications (fire_alerts kanalı, ön plan bildirimi), foreground_messages (onMessage),
                    notification_taps (dokunuş → pendingAlertId → NotificationTapHandler → detay)
-test/  alert_models_test, api_client_test, auth_interceptors_test (FakeServer adapter ile), pending_alert_test
+test/  alert_models_test, api_client_test, auth_interceptors_test (FakeServer adapter ile), pending_alert_test, mjpeg_parser_test
+tools/ adb_reverse.sh (localhost:8080 tüneli; --watch)
 ```
 
 ## Önemli kararlar
@@ -80,7 +93,7 @@ test/  alert_models_test, api_client_test, auth_interceptors_test (FakeServer ad
   - `firebase_core` + `firebase_messaging` 17, `google-services.json` commit'li (gizli değil). FCM'nin yeni FID API'si
     (`register`/`onRegistered`) Admin SDK'da desteklenmediği için klasik `getToken`/`onTokenRefresh`/`deleteToken`
     kullanılıyor (`// ignore: deprecated_member_use` gerekçesiyle).
-  - Token: girişten sonra `PUT /api/devices` (`pushRegistrationProvider`, HomeScreen ile yaşar; `onTokenRefresh`'te tekrar).
+  - Token: girişten sonra `PUT /api/devices` (`pushRegistrationProvider`, AppShell ile yaşar; `onTokenRefresh`'te tekrar).
     Çıkışta önce `DELETE /api/devices` (3 sn zaman aşımı, hata önemsiz) sonra `deleteToken`. Oturum düşerse sadece yerel `deleteToken`.
   - İzin: `permission_handler` ile girişten hemen sonra `POST_NOTIFICATIONS`; reddedilirse ana ekranda "Notifications are off"
     kartı + Enable (kalıcı redde uygulama ayarlarını açar), uygulamaya dönünce yeniden kontrol (`AppLifecycleListener`). `compileSdk = 37`.
@@ -94,6 +107,24 @@ test/  alert_models_test, api_client_test, auth_interceptors_test (FakeServer ad
     → `pendingAlertIdProvider` ("posta kutusu") → `NotificationTapHandler` (AuthGate'te sadece **SignedIn** iken,
     `listenManual(fireImmediately: true)`) detayı açar. Böylece kapalı uygulamada önce oturum açılır, sonra detay istenir.
     Global `navigatorKey` kullanılmadı.
+- **Canlı yayın ve ana ekran (12. adım):**
+  - Açılış sekmesi **Cameras**: ofis kamera uygulaması örnek alındı, 2 sütunlu ızgara, her hücrede koyu başlık (durum noktası,
+    ad, NEW rozeti) + 16:9 görüntü. Canlı alarmda başlık kırmızı + 3 px kırmızı çerçeve (`foregroundDecoration`, hücre kaymaz).
+    Durum `GET /api/cameras`'tan; ekran görünürken **5 sn'de bir** + ön plan bildiriminde yenilenir (`CameraStatusPolling` mixin).
+  - **Çift dokunma → tam ekran** (`CameraFullscreenPage`): yatay yön zorlanır, `immersiveSticky`; `PageView` ile yana kaydırma,
+    başlık şeridi hep görünür (← , "2 / 4"). Çıkış: geri, ← ya da çift dokunma; çıkınca yön serbest + `edgeToEdge`.
+    Kamera sırası açılıştaki gibi sabit kalır, durum canlı güncellenir.
+  - **Görünürlük sinyali = `TickerMode`:** Navigator örtülen sayfayı, AppShell gizli sekmeleri, PageView ekrandaki dışındaki
+    sayfaları `TickerMode(enabled: false)` ile susturur; + `AppLifecycleListener` (arka plan). `MjpegView` ve yoklama buna göre
+    açılıp kapanır → ızgarada en fazla 4, tam ekranda 1 yayın (kaydırırken ~1 sn 2).
+  - `MjpegView`: kendi oynatıcımız (paket yok). `getStream` (Bearer + 401 yenileme ApiClient'tan) → `mjpegFrames` → kareyi
+    `ui.instantiateImageCodec` ile çözer, `RawImage` ile çizer (ImageCache yok), çözülürken gelenlerden sadece en yenisini tutar.
+    3 sn kare gelmezse "Reconnecting…", hata/503'te "Camera unavailable", 429'da "Too many streams open" (ortada, büyük,
+    son kare karartılır — Hasan'ın isteği). Akış bitince (backend 5 dk sınırı) hemen, hatada 2 sn (503/429'da 5 sn) sonra yeniden bağlanır.
+  - ⚠️ **Yayını kapatmak için isteği İPTAL et** (`CancelToken.cancel()`); dio'da sadece aboneliği bırakmak bağlantıyı açık tutuyor
+    (backend'de izleyici birikti → 429). İptal hatası akışın `onError`'ına düşer, orada yok sayılır.
+  - ⚠️ `didChangeDependencies`/build sırasında `ref.invalidate` **yapma** (Riverpod izin vermiyor, sessizce düşüyordu ve sonraki
+    satırlar çalışmıyordu) → `addPostFrameCallback`.
 - Liste: "Load more" butonu, sayfa 20, id ile tekrar ayıklama; filtre `alertFilterProvider`'da.
 - **Log'a token düşmez:** `LogInterceptor(request: false, requestHeader: false)` (`extra` içinde gönderilen token var).
 - Release'de: sunucu adresi sadece `https://`, hata ayrıntısı gösterilmez ("Something went wrong.").
