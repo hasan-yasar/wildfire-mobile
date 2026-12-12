@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +10,8 @@ Future<void> main() async {
   // runApp'ten önce bir eklenti (shared_preferences) kullanacağımız için gerekli
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  // Firebase'i başlat (ayarlar google-services.json'dan, Gradle eklentisiyle uygulamaya gömüldü). FCM bunu ister.
+  await Firebase.initializeApp();
 
   runApp(ProviderScope(
     // Riverpod 3 hata veren provider'ları otomatik olarak tekrar dener.

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/token_refresher.dart';
 import '../../core/auth/token_storage.dart';
+import '../notifications/push_token_service.dart';
 import 'auth_api.dart';
 
 /// Oturum durumu. "sealed": alt sınıfları sadece bu dosyada tanımlanabilir →
@@ -61,6 +64,10 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// Çıkış: önce telefondaki token'ları sil (internet olmasa bile çıkış gerçekleşsin),
   /// sonra sunucuya haber ver (oturum zinciri iptal edilsin). Sunucu hatası önemsiz.
   Future<void> logout() async {
+    // Bu telefonun bildirim kaydını sil. Access token'ı silmeden ÖNCE: DELETE /api/devices giriş ister.
+    // Sunucuya ulaşılamazsa en fazla birkaç saniye bekler ve devam eder (çıkış engellenmez).
+    await ref.read(pushTokenServiceProvider).unregister();
+
     final storage = ref.read(tokenStorageProvider);
     final refreshToken = await storage.readRefreshToken();
     ref.read(accessTokenHolderProvider).value = null;
@@ -80,6 +87,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// Token'ları TokenRefresher zaten sildi; biz sadece giriş ekranına geçip sebebini söylüyoruz.
   void _onSessionExpired() {
     if (state.value is SignedIn) {
+      // Access token yok, sunucudan DELETE yapamayız. Token'ı telefonda geçersiz kılıyoruz:
+      // backend bir sonraki gönderimde "UNREGISTERED" alıp satırı kendisi siler.
+      unawaited(ref.read(pushTokenServiceProvider).forgetLocally());
       state = const AsyncData(SignedOut(message: 'Your session has expired. Please sign in again.'));
     }
   }

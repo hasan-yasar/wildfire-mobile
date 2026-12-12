@@ -96,6 +96,16 @@ class ApiClient {
     return response.data!;
   }
 
+  /// PUT isteği atar (gövde JSON). Cevap gövdesi beklenmez (204), örn. cihaz token'ı kaydı.
+  Future<void> putJson(String path, Map<String, dynamic> body) async {
+    await _dio.put<void>(path, data: body);
+  }
+
+  /// DELETE isteği atar (gövde JSON). Cevap gövdesi beklenmez (204), örn. çıkışta cihaz token'ını silme.
+  Future<void> deleteJson(String path, Map<String, dynamic> body) async {
+    await _dio.delete<void>(path, data: body);
+  }
+
   /// GET isteği atar ve ham byte'ları döndürür (örn. JPEG fotoğraf).
   Future<Uint8List> getBytes(String path) async {
     final response = await _dio.get<List<int>>(
