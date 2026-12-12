@@ -21,6 +21,9 @@ kararları ve yol haritası oradaki `CLAUDE.md`'de — önce onu oku.** Bu dosya
 - Dart 3.14: özel alanlar named parametreyle doldurulabiliyor (`required this._x`, dışarıdan `x:`) — lint `prefer_initializing_formals` bunu istiyor.
 - Telefon: **Xiaomi**, Android 15 (API 35), **kablosuz adb** (`adb devices`; bağlantı portu her açılışta değişir,
   "Kablosuz hata ayıklama" ekranındaki IP:PORT ile `adb connect`). Kopuksa logcat komutları **takılır** → önce `adb devices`.
+- adb ile **dokunma gönderilemiyor** (`input tap` → INJECT_EVENTS reddi, Xiaomi güvenliği): ekranı Claude
+  `adb exec-out screencap -p` ile görür, dokunmaları Hasan yapar. Kurulu uygulamayı yeniden açmak:
+  `adb shell am force-stop com.coreai.wildfire` + `adb shell monkey -p com.coreai.wildfire -c android.intent.category.LAUNCHER 1`.
 - Uygulama logları: `adb logcat -d -v time -s flutter` (`[API]`, `[AUTH]`, `[PUSH]` satırları; her istek iki satır görünür, normal).
   Bildirimler: `adb shell dumpsys notification --noredact | grep -A3 "pkg=com.coreai.wildfire"`.
 - ⚠️ **Hot restart APK'yı değiştirmez.** Uygulama kapatılıp açılınca telefonda **kurulu** sürüm çalışır. Native eklenti,
@@ -53,21 +56,28 @@ lib/
     auth/token_storage.dart       TokenStorage (refresh token, flutter_secure_storage) + AccessTokenHolder (bellekte)
     auth/token_refresher.dart     TokenRefresher (single-flight refresh) + sessionExpiredProvider (sinyal)
     config/server_config.dart     serverUrlProvider, normalizeServerUrl
-    format/time_format.dart
+    format/time_format.dart       formatTime, formatDayHeader (Today/Yesterday), formatAgoShort, formatDurationShort ("6.9 d")…
+    theme/                        app_colors (bütün renk sabitleri), status_colors (ThemeExtension: context.status),
+                                  app_theme (AppTheme.dark/light), app_spacing (AppSpacing + Gap), theme_mode (themeModeProvider)
+    widgets/                      status_view (hata/boş ekran, compact), skeleton (SkeletonPulse/SkeletonBox),
+                                  section_label, app_logo (AppLogo alev + CoreAiLogo)
   features/
-    auth/   auth_api, auth_notifier (AuthState: SignedIn/SignedOut), auth_gate, login_screen (+ ServerAddressTile)
+    auth/   auth_api, auth_notifier (AuthState: SignedIn/SignedOut), auth_gate, login_screen
     shell/  app_shell (alt NavigationBar: Cameras | Alerts | Account; IndexedStack + TickerMode; Alerts'te NEW rozeti)
-    cameras/ camera_api (Camera, camerasProvider), cameras_tab (2 sütunlu ızgara), camera_tile (+ CameraHeader),
+    cameras/ camera_api (Camera, camerasProvider), cameras_tab (2 sütunlu ızgara + altında StatsSection), camera_tile (+ CameraHeader),
              mjpeg_view (canlı oynatıcı), camera_fullscreen_page (yatay PageView), camera_status_polling (5 sn mixin)
     alerts/ alerts_tab (filtre + özet + liste), summary_card, alert_api, alert_models, alert_providers, alert_list_notifier,
             alert_tile, alert_detail_screen, alert_status_actions
     account/ account_tab (kullanıcı, sunucu, bildirim izni, çıkış)
-    settings/ server_address_dialog
+    stats/  stats_models (AlertStats), stats_providers (statsRangeProvider 7/30, alertStatsProvider), stats_section (kartlar + grafikler)
+    settings/ server_address_dialog (+ "Test connection", ServerSettingsLink)
     notifications/ push_token_service (FCM token kaydı), notification_permission (izin + uyarı kartı),
                    local_notifications (fire_alerts kanalı, ön plan bildirimi), foreground_messages (onMessage),
                    notification_taps (dokunuş → pendingAlertId → NotificationTapHandler → detay)
-test/  alert_models_test, api_client_test, auth_interceptors_test (FakeServer adapter ile), pending_alert_test, mjpeg_parser_test
-tools/ adb_reverse.sh (localhost:8080 tüneli; --watch)
+test/  alert_models_test, api_client_test, auth_interceptors_test (FakeServer adapter ile), pending_alert_test, mjpeg_parser_test,
+       status_view_test, time_format_test, alert_grouping_test, summary_card_test, stats_test
+assets/ fonts/ (Inter, SIL OFL), icon/ (ikon + splash kaynakları), brand/ (CoreAI logosu, koyu/açık varyant)
+tools/ adb_reverse.sh (localhost:8080 tüneli; --watch), generate_icons.swift (ikon/splash PNG üreticisi), brand/coreAI.jpeg (kaynak logo)
 ```
 
 ## Önemli kararlar
@@ -112,7 +122,8 @@ tools/ adb_reverse.sh (localhost:8080 tüneli; --watch)
     ad, NEW rozeti) + 16:9 görüntü. Canlı alarmda başlık kırmızı + 3 px kırmızı çerçeve (`foregroundDecoration`, hücre kaymaz).
     Durum `GET /api/cameras`'tan; ekran görünürken **5 sn'de bir** + ön plan bildiriminde yenilenir (`CameraStatusPolling` mixin).
   - **Çift dokunma → tam ekran** (`CameraFullscreenPage`): yatay yön zorlanır, `immersiveSticky`; `PageView` ile yana kaydırma,
-    başlık şeridi hep görünür (← , "2 / 4"). Çıkış: geri, ← ya da çift dokunma; çıkınca yön serbest + `edgeToEdge`.
+    başlık şeridi (← , "2 / 4") 3 sn sonra kayarak gizlenir, tek dokunuş gösterir/gizler, kamera değişince geri gelir,
+    **kamera alarmdaysa hiç gizlenmez** (13.8). Çıkış: geri, ← ya da çift dokunma; çıkınca yön serbest + `edgeToEdge`.
     Kamera sırası açılıştaki gibi sabit kalır, durum canlı güncellenir.
   - **Görünürlük sinyali = `TickerMode`:** Navigator örtülen sayfayı, AppShell gizli sekmeleri, PageView ekrandaki dışındaki
     sayfaları `TickerMode(enabled: false)` ile susturur; + `AppLifecycleListener` (arka plan). `MjpegView` ve yoklama buna göre
@@ -125,6 +136,25 @@ tools/ adb_reverse.sh (localhost:8080 tüneli; --watch)
     (backend'de izleyici birikti → 429). İptal hatası akışın `onError`'ına düşer, orada yok sayılır.
   - ⚠️ `didChangeDependencies`/build sırasında `ref.invalidate` **yapma** (Riverpod izin vermiyor, sessizce düşüyordu ve sonraki
     satırlar çalışmıyordu) → `addPostFrameCallback`.
+- **Arayüz (13. adım):**
+  - **Renk/stil tek yerde:** widget'larda sabit renk yok; `AppColors` → `AppTheme` (ColorScheme + bileşen temaları) ve
+    durum renkleri `context.status` (alarm kırmızı `#D32F2F`, duman kehribar `#FFA000`, ok yeşil). Ana renk mavi.
+    **Varsayılan tema koyu**; Account → Appearance'tan System/Light/Dark (`shared_preferences` `theme_mode`).
+  - Yazı tipi **Inter** gömülü (`assets/fonts`), rakamlar `tabularFigures` (sayılar zıplamasın). Boşluklar `AppSpacing` (4/8/12/16/24/32).
+  - Edge-to-edge + şeffaf sistem gezinme çubuğu (`main()`, `systemNavigationBarContrastEnforced: false`).
+  - Yükleniyor = kendi iskelet taslağımız (paket yok); hata/boş = `StatusView` (liste içinde `compact`).
+  - Alerts: üç özet kutusu (Active dokununca New filtresi), güne göre gruplu liste (`groupByDay`), NEW satırında kırmızı şerit.
+    Detay: AppBar = kamera adı, güven çubuğu, fotoğrafa dokununca Hero + `InteractiveViewer` (5× yakınlaştırma).
+  - Giriş: alev logosu (`AppLogo`, gradyan), sunucu adresi altta küçük bağlantı (`ServerSettingsLink`, dialogda "Test connection").
+  - **İkon ve açılış:** uygulama adı "Wildfire Alerts", ikon alev (adaptive + monochrome). Splash her zaman koyu (`#0E1217`),
+    ortada **sadece CoreAI logosu**; ardından "Signing in…" ekranı aynı logoyu aynı yerde/boyutta gösterir (`CoreAiLogo.splashHeight`).
+    Giriş ekranında CoreAI yok (Hasan'ın kararı). PNG'leri `swift tools/generate_icons.swift` üretir (alev: Flutter'ın Material
+    Icons fontu, CC BY 4.0; CoreAI: `tools/brand/coreAI.jpeg`, zemin parlaklığa göre şeffaflaştırılır), sonra
+    `dart run flutter_launcher_icons && dart run flutter_native_splash:create`. Değişiklikten sonra **Stop + Run** gerekir.
+  - **İstatistikler** (Cameras sekmesinde ızgaranın altı): `GET /api/alerts/stats?days=7|30&tz=Europe/Istanbul` (saat dilimi
+    sabit, paket yok). 4 kart (tespit, yanlış alarm oranı, ort. tespit/müdahale süresi), `fl_chart` ile günlük yığılmış çubuk,
+    kamera başına yatay çubuklar. Aşağı çekince ve açık alarm toplamı değişince yenilenir.
+  - ⚠️ Row içindeki içi boş `ColoredBox`/`Container` yükseklik seçemez → `crossAxisAlignment: stretch` (yoksa 0 px, görünmez).
 - Liste: "Load more" butonu, sayfa 20, id ile tekrar ayıklama; filtre `alertFilterProvider`'da.
 - **Log'a token düşmez:** `LogInterceptor(request: false, requestHeader: false)` (`extra` içinde gönderilen token var).
 - Release'de: sunucu adresi sadece `https://`, hata ayrıntısı gösterilmez ("Something went wrong.").
