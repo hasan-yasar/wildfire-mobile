@@ -1,14 +1,15 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import 'camera_api.dart';
+import 'camera_fullscreen_page.dart';
+import 'camera_status_polling.dart';
 import 'camera_tile.dart';
 
 /// Cameras sekmesi (açılış sekmesi): ofis uygulamasındaki gibi 2 sütunlu canlı ızgara.
-/// Kamera durumu (kırmızı çerçeve, rozet) görünürken 5 sn'de bir yenilenir; görüntünün kendisi zaten canlı.
+/// Kamera durumu (kırmızı çerçeve, rozet) görünürken 5 sn'de bir yenilenir (CameraStatusPolling); görüntü zaten canlı.
+/// Bir kameraya çift dokunma → o kamera tam ekranda (yatay), yana kaydırarak diğerlerine geçilir.
 class CamerasTab extends ConsumerStatefulWidget {
   const CamerasTab({super.key});
 
@@ -16,64 +17,13 @@ class CamerasTab extends ConsumerStatefulWidget {
   ConsumerState<CamerasTab> createState() => _CamerasTabState();
 }
 
-class _CamerasTabState extends ConsumerState<CamerasTab> {
-  static const _refreshEvery = Duration(seconds: 5);
+class _CamerasTabState extends ConsumerState<CamerasTab> with CameraStatusPolling {
   static const _gap = 2.0; // hücreler arası ince çizgi
 
-  Timer? _timer;
-  late final AppLifecycleListener _lifecycle;
-  bool _visible = false;
-  bool _appVisible = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(
-      onHide: () => _setAppVisible(false),
-      onShow: () => _setAppVisible(true),
+  void _openFullscreen(List<Camera> cameras, int index) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => CameraFullscreenPage(initialCameras: cameras, initialIndex: index)),
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // MjpegView'deki sinyalin aynısı: sekme gizliyken (TickerMode false) durumu sormaya gerek yok
-    final visible = TickerMode.valuesOf(context).enabled;
-    if (visible != _visible) {
-      _visible = visible;
-      _updateTimer();
-    }
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  void _setAppVisible(bool value) {
-    _appVisible = value;
-    _updateTimer();
-  }
-
-  void _updateTimer() {
-    final shouldPoll = _visible && _appVisible;
-    if (shouldPoll && _timer == null) {
-      _timer = Timer.periodic(_refreshEvery, (_) => _refresh());
-      // Görünür olur olmaz bir kez de hemen sor. Ama çizim bittikten sonra: bu metot didChangeDependencies'ten
-      // (widget ağacı kurulurken) çağrılıyor ve Riverpod o sırada sağlayıcının değiştirilmesine izin vermiyor.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
-    } else if (!shouldPoll) {
-      _timer?.cancel();
-      _timer = null;
-    }
-  }
-
-  void _refresh() {
-    if (mounted && _timer != null) {
-      ref.invalidate(camerasProvider);
-    }
   }
 
   @override
@@ -118,9 +68,13 @@ class _CamerasTabState extends ConsumerState<CamerasTab> {
                   spacing: _gap,
                   runSpacing: _gap,
                   children: [
-                    for (final camera in list)
+                    for (final (index, camera) in list.indexed)
                       // key: liste yenilenince her hücre kendi yayınını korusun (yeniden bağlanmasın)
-                      SizedBox(key: ValueKey(camera.id), width: tileWidth, child: CameraTile(camera: camera)),
+                      SizedBox(
+                        key: ValueKey(camera.id),
+                        width: tileWidth,
+                        child: CameraTile(camera: camera, onDoubleTap: () => _openFullscreen(list, index)),
+                      ),
                   ],
                 );
               },
