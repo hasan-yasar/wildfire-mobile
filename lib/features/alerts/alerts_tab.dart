@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format/time_format.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/status_colors.dart';
+import '../../core/widgets/section_label.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_view.dart';
 import 'alert_list_notifier.dart';
@@ -227,18 +228,10 @@ class _DayGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.md, 0, AppSpacing.sm),
-          child: Text(
-            formatDayHeader(alerts.first.receivedAt).toUpperCase(),
-            style: text.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, letterSpacing: 0.8),
-          ),
-        ),
+        SectionLabel(formatDayHeader(alerts.first.receivedAt)),
         Card(
           margin: EdgeInsets.zero,
           clipBehavior: Clip.antiAlias, // NEW şeridi ve dokunma dalgası yuvarlak köşelerden taşmasın

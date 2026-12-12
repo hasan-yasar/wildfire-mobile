@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,7 +32,8 @@ class AlertDetailScreen extends ConsumerWidget {
         : null;
 
     return Scaffold(
-      appBar: AppBar(title: Text('Alert #$alertId')),
+      // Başlık kamera adı (13.5): operatör için "Alert #32" bir şey ifade etmez. Numara en altta "Alert ID" satırında.
+      appBar: AppBar(title: Text(alert?.cameraName ?? 'Alert')),
       bottomNavigationBar: actions,
       body: detail.when(
         data: (alert) => RefreshIndicator(
@@ -74,51 +76,33 @@ class _AlertDetailBody extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        // Fotoğraf sadece backend "var" diyorsa istenir (gereksiz 404 isteği olmasın)
+        // Fotoğraf sadece backend "var" diyorsa istenir (gereksiz 404 isteği olmasın). Dokununca yakınlaştırılır.
         if (alert.hasImage)
           _AlertImage(alertId: alert.id)
         else
           const _ImagePlaceholder(icon: Icons.image_not_supported, text: 'No image captured'),
         const Gap(AppSpacing.lg),
-        Row(
-          children: [
-            Icon(
-              isFire ? Icons.local_fire_department : Icons.cloud,
-              color: isFire ? status.alarm : status.smoke,
-              size: 32,
-            ),
-            const Gap(AppSpacing.sm),
-            Expanded(
-              child: Text(
-                isFire ? 'Fire detected' : 'Smoke detected',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-            ),
-            AlertStatusChip(status: alert.status),
-          ],
-        ),
-        const Gap(AppSpacing.lg),
+        _DetailHeader(alert: alert),
+        const Gap(AppSpacing.md),
+        _ConfidenceCard(confidence: alert.confidence, color: isFire ? status.alarm : status.smoke),
         _Section(title: 'Detection', rows: [
-          ('Camera', '${alert.cameraName} (#${alert.cameraId})'),
-          ('Confidence', '${(alert.confidence * 100).round()}%'),
           ('Detected at', formatDateTime(alert.detectedAt)),
           ('Received at', formatDateTime(alert.receivedAt)),
+          ('Camera ID', '#${alert.cameraId}'),
+          ('Alert ID', '#${alert.id}'), // backend loglarıyla / veritabanıyla eşleştirmek için
         ]),
         // Ferit'in zamansal analizi. Elle eklenen alarmlarda null olabilir → "—"
         _Section(title: 'Temporal analysis', rows: [
           (
-          'Persistence',
-          alert.persistenceHits == null || alert.windowSize == null
-              ? '—'
-              : '${alert.persistenceHits} / ${alert.windowSize} frames',
+            'Persistence',
+            alert.persistenceHits == null || alert.windowSize == null
+                ? '—'
+                : '${alert.persistenceHits} / ${alert.windowSize} frames',
           ),
+          ('Growth ratio', alert.growthRatio == null ? '—' : '${alert.growthRatio!.toStringAsFixed(2)}×'),
           (
-          'Growth ratio',
-          alert.growthRatio == null ? '—' : '${alert.growthRatio!.toStringAsFixed(2)}×',
-          ),
-          (
-          'Time to detection',
-          alert.timeToDetectionSec == null ? '—' : '${alert.timeToDetectionSec!.toStringAsFixed(2)} s',
+            'Time to detection',
+            alert.timeToDetectionSec == null ? '—' : '${alert.timeToDetectionSec!.toStringAsFixed(2)} s',
           ),
         ]),
         // Biri müdahale ettiyse kim ve ne zaman
@@ -128,6 +112,83 @@ class _AlertDetailBody extends StatelessWidget {
             ('Handled at', alert.handledAt == null ? '—' : formatDateTime(alert.handledAt!)),
           ]),
       ],
+    );
+  }
+}
+
+/// Başlık bölümü: büyük tip ikonu, "Smoke detected", durum rozeti; altında "Today 20:34 · 2m ago"
+class _DetailHeader extends StatelessWidget {
+  const _DetailHeader({required this.alert});
+
+  final Alert alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = context.status;
+    final text = Theme.of(context).textTheme;
+    final isFire = alert.type == AlertType.fire;
+    final at = alert.receivedAt;
+
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 24,
+          backgroundColor: isFire ? status.alarmContainer : status.smokeContainer,
+          child: Icon(isFire ? Icons.local_fire_department : Icons.cloud,
+              size: 28, color: isFire ? status.alarm : status.smoke),
+        ),
+        const Gap(AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(isFire ? 'Fire detected' : 'Smoke detected', style: text.headlineSmall),
+              Text('${formatDayHeader(at)} ${formatTime(at)} · ${formatAgoShort(at)}', style: text.bodySmall),
+            ],
+          ),
+        ),
+        AlertStatusChip(status: alert.status),
+      ],
+    );
+  }
+}
+
+/// Modelin güveni: büyük yüzde + çubuk (yangında kırmızı, dumanda kehribar)
+class _ConfidenceCard extends StatelessWidget {
+  const _ConfidenceCard({required this.confidence, required this.color});
+
+  final double confidence; // 0..1
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('Confidence', style: text.titleSmall)),
+                Text('${(confidence * 100).round()}%', style: text.titleLarge?.copyWith(color: color)),
+              ],
+            ),
+            const Gap(AppSpacing.sm),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: confidence.clamp(0, 1),
+                minHeight: 8,
+                color: color,
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -179,21 +240,82 @@ class _AlertImage extends ConsumerWidget {
     final image = ref.watch(alertImageProvider(alertId));
 
     return image.when(
-      data: (bytes) => ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: AspectRatio(
-          aspectRatio: 16 / 9, // Ferit'in kareleri 960x540
-          child: Image.memory(
-            bytes,
-            fit: BoxFit.cover,
-            // Gelen veri bozuk bir JPEG ise uygulama çökmesin
-            errorBuilder: (_, _, _) =>
-            const _ImagePlaceholder(icon: Icons.broken_image, text: 'Image is corrupted'),
+      data: (bytes) => GestureDetector(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => _PhotoViewer(alertId: alertId, bytes: bytes)),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: AspectRatio(
+            aspectRatio: 16 / 9, // Ferit'in kareleri 960x540
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // Hero: aynı tag'li widget iki sayfa arasında uçarak geçer (fotoğraf yerinden büyür)
+                Hero(
+                  tag: _photoHeroTag(alertId),
+                  child: Image.memory(
+                    bytes,
+                    fit: BoxFit.cover,
+                    // Gelen veri bozuk bir JPEG ise uygulama çökmesin
+                    errorBuilder: (_, _, _) =>
+                        const _ImagePlaceholder(icon: Icons.broken_image, text: 'Image is corrupted'),
+                  ),
+                ),
+                // Sağ altta küçük işaret: "dokun, büyüt"
+                Positioned(
+                  right: AppSpacing.sm,
+                  bottom: AppSpacing.sm,
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
+                    child: const Icon(Icons.zoom_out_map, size: 18, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
       loading: () => const _ImagePlaceholder(icon: Icons.image, text: 'Loading image…'),
       error: (_, _) => const _ImagePlaceholder(icon: Icons.broken_image, text: 'Could not load the image'),
+    );
+  }
+}
+
+String _photoHeroTag(int alertId) => 'alert-photo-$alertId';
+
+/// Tam ekran fotoğraf: siyah zemin, iki parmakla yakınlaştır/kaydır (en fazla 5×).
+/// Uzaktaki tepede birkaç piksellik duman ancak böyle seçilebilir.
+class _PhotoViewer extends StatelessWidget {
+  const _PhotoViewer({required this.alertId, required this.bytes});
+
+  final int alertId;
+  final Uint8List bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        // Durum çubuğu simgeleri siyah zeminde beyaz olsun (açık temada da)
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          tooltip: 'Close',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: InteractiveViewer(
+        minScale: 1,
+        maxScale: 5,
+        child: Center(
+          child: Hero(tag: _photoHeroTag(alertId), child: Image.memory(bytes, fit: BoxFit.contain)),
+        ),
+      ),
     );
   }
 }

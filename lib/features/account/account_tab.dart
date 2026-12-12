@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/config/server_config.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/theme_mode.dart';
+import '../../core/widgets/section_label.dart';
 import '../auth/auth_notifier.dart';
 import '../notifications/notification_permission.dart';
 
@@ -21,71 +22,84 @@ class AccountTab extends ConsumerWidget {
     final notificationsOn = ref.watch(notificationPermissionProvider).value; // null = henüz bilinmiyor
     final themeMode = ref.watch(themeModeProvider);
 
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Card(
-          child: ListTile(
-            leading: CircleAvatar(child: Text(_initial(user?.username))),
-            title: Text(user?.username ?? ''),
-            subtitle: Text(user == null ? '' : (user.isAdmin ? 'Admin' : 'Operator')),
-          ),
-        ),
-        const Gap(AppSpacing.lg),
-        Card(
+        // Profil başlığı: büyük harf avatar, ad, rol rozeti (13.5)
+        Center(
           child: Column(
             children: [
-              ListTile(
-                leading: const Icon(Icons.dns_outlined),
-                title: const Text('Server'),
-                // Adres oturum açıkken değiştirilemez: token o sunucuya ait (10. adım kararı)
-                subtitle: Text('$server\nTo change it, sign out first.'),
-                isThreeLine: true,
+              CircleAvatar(
+                radius: 36,
+                backgroundColor: colors.primaryContainer,
+                child: Text(_initial(user?.username),
+                    style: text.headlineMedium?.copyWith(color: colors.onPrimaryContainer)),
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: Icon(notificationsOn == false ? Icons.notifications_off : Icons.notifications_active),
-                title: const Text('Notifications'),
-                subtitle: Text(switch (notificationsOn) {
-                  true => 'On',
-                  false => 'Off: you will not be alerted about new fires',
-                  null => '…',
-                }),
-                trailing: notificationsOn == false
-                    ? TextButton(
-                        onPressed: () => ref.read(notificationPermissionProvider.notifier).enable(),
-                        child: const Text('Enable'),
-                      )
-                    : null,
-              ),
+              const Gap(AppSpacing.md),
+              Text(user?.username ?? '', style: text.titleLarge),
+              const Gap(AppSpacing.xs),
+              if (user != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+                  decoration: BoxDecoration(color: colors.surfaceContainerHighest, borderRadius: BorderRadius.circular(8)),
+                  child: Text(user.isAdmin ? 'Admin' : 'Operator', style: text.labelMedium),
+                ),
             ],
           ),
         ),
         const Gap(AppSpacing.lg),
-        // Görünüm: seçim telefona kaydedilir, MaterialApp anında yeni temaya geçer (13.1)
+        const SectionLabel('Server'),
         Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            leading: const Icon(Icons.dns_outlined),
+            title: Text(server),
+            // Adres oturum açıkken değiştirilemez: token o sunucuya ait (10. adım kararı)
+            subtitle: const Text('To change it, sign out first.'),
+          ),
+        ),
+        const SectionLabel('Notifications'),
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            leading: Icon(notificationsOn == false ? Icons.notifications_off : Icons.notifications_active),
+            title: Text(switch (notificationsOn) {
+              true => 'Fire alerts are on',
+              false => 'Fire alerts are off',
+              null => 'Checking…',
+            }),
+            subtitle: notificationsOn == false ? const Text('You will not be alerted about new fires.') : null,
+            trailing: notificationsOn == false
+                ? TextButton(
+                    onPressed: () => ref.read(notificationPermissionProvider.notifier).enable(),
+                    child: const Text('Enable'),
+                  )
+                : null,
+          ),
+        ),
+        // Görünüm: seçim telefona kaydedilir, MaterialApp anında yeni temaya geçer (13.1)
+        const SectionLabel('Appearance'),
+        Card(
+          margin: EdgeInsets.zero,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Theme', style: Theme.of(context).textTheme.titleSmall),
-                const Gap(AppSpacing.md),
-                SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto), label: Text('System')),
-                    ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode), label: Text('Light')),
-                    ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode), label: Text('Dark')),
-                  ],
-                  selected: {themeMode},
-                  showSelectedIcon: false, // seçili segmentte ikonun yerine tik çıkmasın
-                  onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).select(s.first),
-                ),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto), label: Text('System')),
+                ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode), label: Text('Light')),
+                ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode), label: Text('Dark')),
               ],
+              selected: {themeMode},
+              showSelectedIcon: false, // seçili segmentte ikonun yerine tik çıkmasın
+              onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).select(s.first),
             ),
           ),
         ),
         const Gap(AppSpacing.xl),
+        // Nötr buton (13.5 kararı): kırmızı sadece alarm; yanlışlığa karşı zaten onay penceresi var
         OutlinedButton.icon(
           onPressed: () => _confirmSignOut(context, ref),
           icon: const Icon(Icons.logout),

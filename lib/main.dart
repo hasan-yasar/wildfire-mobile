@@ -50,6 +50,7 @@ class WildfireApp extends ConsumerWidget {
 
     return MaterialApp(
       title: 'Wildfire Alerts',
+      debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ref.watch(themeModeProvider), // Account'tan seçilir (System / Light / Dark)
