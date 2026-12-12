@@ -29,6 +29,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Kanalı belirtilmemiş bir FCM bildirimi gelirse "Miscellaneous" yerine bizim kanalımıza düşsün (11.5).
+             Backend zaten fire_alerts gönderiyor; bu bir yedek. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="fire_alerts" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

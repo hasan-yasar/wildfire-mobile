@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/config/server_config.dart';
 import 'features/auth/auth_gate.dart';
+import 'features/notifications/local_notifications.dart';
 
 Future<void> main() async {
   // runApp'ten önce bir eklenti (shared_preferences) kullanacağımız için gerekli
@@ -12,12 +13,18 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   // Firebase'i başlat (ayarlar google-services.json'dan, Gradle eklentisiyle uygulamaya gömüldü). FCM bunu ister.
   await Firebase.initializeApp();
+  // fire_alerts kanalını oluştur: arka planda gelen FCM bildirimleri de bu kanala (heads-up, titreşim) düşsün
+  final localNotifications = LocalNotifications();
+  await localNotifications.init();
 
   runApp(ProviderScope(
     // Riverpod 3 hata veren provider'ları otomatik olarak tekrar dener.
     // Kapatıyoruz: hata ekranda görünsün, tekrar denemeyi kullanıcı başlatsın.
     retry: (retryCount, error) => null,
-    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      localNotificationsProvider.overrideWithValue(localNotifications),
+    ],
     child: const WildfireApp(),
   ));
 }

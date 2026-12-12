@@ -14,6 +14,8 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications yeni Java tarih/saat API'lerini kullanıyor; eski Android'lerde de çalışsın diye
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -50,4 +52,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Desugaring: yeni Java API'lerinin eski Android sürümleri için kopyası (derlemede uygulamaya eklenir)
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

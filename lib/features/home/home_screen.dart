@@ -7,6 +7,7 @@ import '../alerts/alert_models.dart';
 import '../alerts/alert_providers.dart';
 import '../alerts/alert_tile.dart';
 import '../auth/auth_notifier.dart';
+import '../notifications/foreground_messages.dart';
 import '../notifications/notification_permission.dart';
 import '../notifications/push_token_service.dart';
 import 'summary_card.dart';
@@ -18,6 +19,9 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final filter = ref.watch(alertFilterProvider);
     final alerts = ref.watch(alertListProvider(filter)); // seçili filtrenin listesi
+
+    // Uygulama açıkken gelen bildirimleri göster + listeyi yenile (provider HomeScreen'le birlikte yaşar)
+    ref.watch(foregroundMessagesProvider);
 
     // Bildirim kaydı: HomeScreen açık olduğu sürece (= giriş yapılmışken) provider canlı kalır.
     // ref.listen hem provider'ı çalıştırır hem de hatasını loglamamızı sağlar; ekranı yeniden çizmez.
