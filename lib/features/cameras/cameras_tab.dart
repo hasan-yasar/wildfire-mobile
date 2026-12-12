@@ -6,6 +6,8 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/status_colors.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_view.dart';
+import '../stats/stats_providers.dart';
+import '../stats/stats_section.dart';
 import 'camera_api.dart';
 import 'camera_fullscreen_page.dart';
 import 'camera_status_polling.dart';
@@ -32,12 +34,19 @@ class _CamerasTabState extends ConsumerState<CamerasTab> with CameraStatusPollin
 
   @override
   Widget build(BuildContext context) {
+    // Yeni alarm gelince (açık alarm toplamı değişince) istatistikleri de yenile: grafik bayat kalmasın.
+    // Kamera durumu zaten 5 sn'de bir soruluyor; istatistik sadece bir şey değiştiğinde istenir.
+    ref.listen(camerasProvider.select((c) => c.value?.fold<int>(0, (sum, cam) => sum + cam.openAlerts)), (prev, next) {
+      if (prev != null && next != null && prev != next) ref.invalidate(alertStatsProvider);
+    });
+
     final cameras = ref.watch(camerasProvider);
     final list = cameras.value; // yenilenirken (ya da yenileme hata verince) önceki liste korunur
 
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(camerasProvider);
+        ref.invalidate(alertStatsProvider);
         try {
           await ref.read(camerasProvider.future);
         } catch (_) {
@@ -91,6 +100,8 @@ class _CamerasTabState extends ConsumerState<CamerasTab> with CameraStatusPollin
                 );
               },
             ),
+            // Izgaranın altındaki boş alan: istatistikler (13.8)
+            const StatsSection(),
           ],
         ],
       ),

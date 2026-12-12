@@ -45,3 +45,21 @@ String formatAgoShort(DateTime t, {DateTime? now}) {
 }
 
 DateTime _dateOnly(DateTime t) => DateTime(t.year, t.month, t.day);
+
+/// Kısa tarih: "30 Nov" (grafik ekseni ve balonu için)
+String formatDayMonth(DateTime t) => '${_two(t.day)} ${_months[t.month - 1]}';
+
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// Haftanın günü: "Mon" (7 günlük grafikte)
+String formatWeekday(DateTime t) => _weekdays[t.weekday - 1];
+
+/// Süreyi okunur kısaltmaya çevirir: "12 s", "4 min", "3.2 h", "6.9 d".
+/// 10'dan küçük değerlerde bir ondalık (3.9 s), büyüklerde tam sayı (42 min).
+String formatDurationShort(double seconds) {
+  String fmt(double v, String unit) => '${v < 10 ? v.toStringAsFixed(1) : v.round()} $unit';
+  if (seconds < 60) return fmt(seconds, 's');
+  if (seconds < 3600) return fmt(seconds / 60, 'min');
+  if (seconds < 86400) return fmt(seconds / 3600, 'h');
+  return fmt(seconds / 86400, 'd');
+}
