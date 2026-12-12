@@ -7,6 +7,7 @@ import '../alerts/alert_models.dart';
 import '../alerts/alert_providers.dart';
 import '../alerts/alert_tile.dart';
 import '../auth/auth_notifier.dart';
+import '../notifications/notification_permission.dart';
 import '../notifications/push_token_service.dart';
 import 'summary_card.dart';
 
@@ -49,6 +50,7 @@ class HomeScreen extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
+            const NotificationPermissionBanner(), // izin yoksa uyarı; varsa yer kaplamaz
             const SummaryCard(),
             const SizedBox(height: 24),
             Text('Recent alerts', style: Theme.of(context).textTheme.titleMedium),

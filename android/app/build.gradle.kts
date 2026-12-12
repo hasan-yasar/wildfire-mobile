@@ -8,7 +8,9 @@ plugins {
 
 android {
     namespace = "com.coreai.wildfire"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android en az 37 ile derlenmeyi istiyor (Flutter'ın varsayılanı 36).
+    // compileSdk sadece derlemede hangi API'lerin görüleceği; telefondaki davranışı targetSdk belirler (değişmedi).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
