@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/format/time_format.dart';
+import '../../core/theme/status_colors.dart';
 import '../auth/auth_notifier.dart';
 import 'alert_models.dart';
 import 'alert_providers.dart';
@@ -74,7 +75,7 @@ class _AlertDetailBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final status = context.status;
     final isFire = alert.type == AlertType.fire;
 
     return ListView(
@@ -91,7 +92,7 @@ class _AlertDetailBody extends StatelessWidget {
           children: [
             Icon(
               isFire ? Icons.local_fire_department : Icons.cloud,
-              color: isFire ? colors.error : colors.onSurfaceVariant,
+              color: isFire ? status.alarm : status.smoke,
               size: 32,
             ),
             const SizedBox(width: 8),

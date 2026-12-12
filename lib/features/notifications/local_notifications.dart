@@ -4,7 +4,8 @@ import 'dart:typed_data';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_colors.dart';
 
 /// main()'de oluşturulup override edilir (sharedPreferencesProvider gibi): kanal runApp'ten ÖNCE hazır olsun.
 final localNotificationsProvider = Provider<LocalNotifications>(
@@ -23,7 +24,7 @@ class LocalNotifications {
     importance: Importance.high, // heads-up: ekranın üstünde açılır
     vibrationPattern: Int64List.fromList([0, 500, 250, 500, 250, 800]), // bekle, titreş, bekle, ... (ms)
     enableLights: true,
-    ledColor: const Color(0xFFD32F2F),
+    ledColor: AppColors.alarm,
   );
 
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -87,7 +88,7 @@ class LocalNotifications {
           importance: Importance.high,
           priority: Priority.high, // Android 7 ve öncesi için (8+'da kanal belirler)
           tag: 'camera-$cameraId',
-          color: const Color(0xFFD32F2F),
+          color: AppColors.alarm,
           category: AndroidNotificationCategory.alarm,
         ),
       ),

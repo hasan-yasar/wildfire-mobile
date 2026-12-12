@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/status_colors.dart';
+
 import 'camera_api.dart';
 import 'mjpeg_view.dart';
 
@@ -30,8 +33,8 @@ class CameraTile extends StatelessWidget {
   }
 }
 
-const cameraAlarmColor = Color(0xFFD32F2F); // bildirimdeki kırmızının aynısı
-final alarmBorder = BoxDecoration(border: Border.all(color: cameraAlarmColor, width: 3));
+/// Canlı alarmdaki kameranın çerçevesi (ızgarada ve tam ekranda aynı). Renk: tek alarm kırmızısı.
+final alarmBorder = BoxDecoration(border: Border.all(color: AppColors.alarm, width: 3));
 
 /// Kamera başlık şeridi: durum noktası, ad, bakılmamış alarm rozeti. Izgarada ve tam ekranda aynı.
 /// [leading] (örn. geri butonu) ve [trailing] (örn. "2 / 4") tam ekran için.
@@ -44,14 +47,13 @@ class CameraHeader extends StatelessWidget {
   final double height;
   final double opacity; // tam ekranda yarı saydam: görüntüyü tamamen kapatmasın
 
-  static const _headerColor = Color(0xFF263238); // ofis uygulamasındaki gibi koyu şerit
-
   @override
   Widget build(BuildContext context) {
     final alarm = camera.liveAlarm == true;
+    final status = context.status;
     return Container(
       height: height,
-      color: (alarm ? cameraAlarmColor : _headerColor).withValues(alpha: opacity),
+      color: (alarm ? status.alarm : status.cameraHeader).withValues(alpha: opacity),
       padding: EdgeInsets.only(left: leading == null ? 10 : 0, right: 10),
       child: Row(
         children: [
@@ -63,7 +65,7 @@ class CameraHeader extends StatelessWidget {
               camera.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+              style: TextStyle(color: status.onCameraHeader, fontWeight: FontWeight.w500),
             ),
           ),
           if (camera.openAlerts > 0) ...[
@@ -77,7 +79,7 @@ class CameraHeader extends StatelessWidget {
   }
 }
 
-/// Yeşil = normal, beyaz yanıp sönmeyen = alarm (başlık zaten kırmızı), gri = Flask'a ulaşılamıyor
+/// Yeşil = normal, beyaz = alarm (başlık zaten kırmızı), gri = Flask'a ulaşılamıyor
 class _StatusDot extends StatelessWidget {
   const _StatusDot({required this.liveAlarm});
 
@@ -85,10 +87,11 @@ class _StatusDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final status = context.status;
     final (color, tooltip) = switch (liveAlarm) {
-      true => (Colors.white, 'Alarm'),
-      false => (Colors.greenAccent, 'Normal'),
-      null => (Colors.grey, 'Offline'),
+      true => (status.onAlarm, 'Alarm'),
+      false => (status.ok, 'Normal'),
+      null => (status.offline, 'Offline'),
     };
     return Tooltip(
       message: tooltip,
@@ -106,16 +109,17 @@ class _OpenAlertsBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final status = context.status;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: onAlarm ? Colors.white : const Color(0xFFD32F2F),
+        color: onAlarm ? status.onAlarm : status.alarm,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
         count > 99 ? '99+' : '$count',
         style: TextStyle(
-          color: onAlarm ? const Color(0xFFD32F2F) : Colors.white,
+          color: onAlarm ? status.alarm : status.onAlarm,
           fontSize: 12,
           fontWeight: FontWeight.bold,
         ),

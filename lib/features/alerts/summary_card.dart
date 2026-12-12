@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/format/time_format.dart';
+import '../../core/theme/status_colors.dart';
 import 'alert_models.dart';
 import 'alert_providers.dart';
 
@@ -44,17 +45,19 @@ class _SummaryContent extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final hasActive = summary.newCount > 0;
-    final onColor = hasActive ? colors.onErrorContainer : colors.onSecondaryContainer;
+    final status = context.status;
+    final onColor = hasActive ? colors.onErrorContainer : colors.onSurface;
     final lastAlertAt = summary.lastAlertAt;
 
     return Card(
-      // Aktif alarm varsa kart kırmızımsı, yoksa sakin renkte
-      color: hasActive ? colors.errorContainer : colors.secondaryContainer,
+      // Aktif alarm varsa kart kırmızımsı, yoksa normal kart (yeşil ikonla "her şey yolunda")
+      color: hasActive ? colors.errorContainer : null,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
-            Icon(hasActive ? Icons.local_fire_department : Icons.verified, size: 48, color: onColor),
+            Icon(hasActive ? Icons.local_fire_department : Icons.verified, size: 48,
+                color: hasActive ? status.alarm : status.ok),
             const SizedBox(width: 16),
             Expanded(
               child: Column(

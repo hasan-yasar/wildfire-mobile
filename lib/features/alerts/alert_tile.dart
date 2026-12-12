@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/time_format.dart';
+import '../../core/theme/status_colors.dart';
 import 'alert_models.dart';
 import 'alert_detail_screen.dart';
 
@@ -12,16 +13,17 @@ class AlertTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final status = context.status;
     final isFire = alert.type == AlertType.fire;
 
     return Card(
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: isFire ? colors.errorContainer : colors.surfaceContainerHighest,
+          // Yangın kırmızı, duman kehribar: listede bir bakışta ayırt edilsin
+          backgroundColor: isFire ? status.alarmContainer : status.smokeContainer,
           child: Icon(
             isFire ? Icons.local_fire_department : Icons.cloud,
-            color: isFire ? colors.onErrorContainer : colors.onSurfaceVariant,
+            color: isFire ? status.alarm : status.smoke,
           ),
         ),
         title: Text(alert.cameraName),
@@ -50,8 +52,8 @@ class AlertStatusChip extends StatelessWidget {
     // switch ifadesi + record: üç değeri birden seçiyoruz.
     // Enum'a yeni bir durum eklenirse burası derlenmez → unutma imkânı yok.
     final (background, foreground) = switch (status) {
-      AlertStatus.newAlert => (colors.error, colors.onError),
-      AlertStatus.acknowledged => (colors.tertiaryContainer, colors.onTertiaryContainer),
+      AlertStatus.newAlert => (colors.error, colors.onError), // tek alarm kırmızısı
+      AlertStatus.acknowledged => (colors.primaryContainer, colors.onPrimaryContainer), // biri ilgileniyor: sakin mavi
       AlertStatus.falseAlarm => (colors.surfaceContainerHighest, colors.onSurfaceVariant),
     };
 

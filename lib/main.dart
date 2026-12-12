@@ -1,9 +1,12 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/config/server_config.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/theme_mode.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/notifications/local_notifications.dart';
 import 'features/notifications/notification_taps.dart';
@@ -12,6 +15,13 @@ Future<void> main() async {
   // runApp'ten önce bir eklenti (shared_preferences) kullanacağımız için gerekli
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  // Uygulama ekranın tamamına çizsin; Android'in alt gezinme çubuğu (jest çizgisi) şeffaf olsun ve
+  // üstüne gri perde (contrast scrim) koymasın → altındaki NavigationBar'ın rengi görünür (13.1)
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarContrastEnforced: false,
+  ));
   // Firebase'i başlat (ayarlar google-services.json'dan, Gradle eklentisiyle uygulamaya gömüldü). FCM bunu ister.
   await Firebase.initializeApp();
   // fire_alerts kanalını oluştur: arka planda gelen FCM bildirimleri de bu kanala (heads-up, titreşim) düşsün
@@ -40,7 +50,9 @@ class WildfireApp extends ConsumerWidget {
 
     return MaterialApp(
       title: 'Wildfire Alerts',
-      theme: ThemeData(colorSchemeSeed: Colors.deepOrange), // 13. adımda profesyonelleşecek
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ref.watch(themeModeProvider), // Account'tan seçilir (System / Light / Dark)
       home: const AuthGate(), // giriş yoksa LoginScreen, varsa AppShell (alt çubuklu kabuk)
     );
   }

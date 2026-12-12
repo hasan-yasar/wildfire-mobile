@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/server_config.dart';
+import '../../core/theme/theme_mode.dart';
 import '../auth/auth_notifier.dart';
 import '../notifications/notification_permission.dart';
 
@@ -17,6 +18,7 @@ class AccountTab extends ConsumerWidget {
     final user = auth is SignedIn ? auth : null;
     final server = ref.watch(serverUrlProvider);
     final notificationsOn = ref.watch(notificationPermissionProvider).value; // null = henüz bilinmiyor
+    final themeMode = ref.watch(themeModeProvider);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -56,6 +58,30 @@ class AccountTab extends ConsumerWidget {
                     : null,
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Görünüm: seçim telefona kaydedilir, MaterialApp anında yeni temaya geçer (13.1)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Theme', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 12),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto), label: Text('System')),
+                    ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode), label: Text('Light')),
+                    ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode), label: Text('Dark')),
+                  ],
+                  selected: {themeMode},
+                  showSelectedIcon: false, // seçili segmentte ikonun yerine tik çıkmasın
+                  onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).select(s.first),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 24),
