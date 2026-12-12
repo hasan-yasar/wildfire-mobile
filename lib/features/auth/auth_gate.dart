@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/theme/app_spacing.dart';
 import '../notifications/notification_taps.dart';
 import '../shell/app_shell.dart';
 import 'auth_notifier.dart';
@@ -29,7 +30,7 @@ class AuthGate extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               CircularProgressIndicator(),
-              SizedBox(height: 16),
+              Gap(AppSpacing.lg),
               Text('Signing in…'),
             ],
           ),
@@ -40,22 +41,22 @@ class AuthGate extends ConsumerWidget {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppSpacing.xl),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 400),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Icon(Icons.cloud_off, size: 48),
-                    const SizedBox(height: 12),
+                    const Gap(AppSpacing.md),
                     Text(friendlyErrorMessage(error), textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
+                    const Gap(AppSpacing.lg),
                     FilledButton.icon(
                       onPressed: () => ref.invalidate(authProvider), // build()'i baştan çalıştır
                       icon: const Icon(Icons.refresh),
                       label: const Text('Retry'),
                     ),
-                    const SizedBox(height: 24),
+                    const Gap(AppSpacing.xl),
                     const ServerAddressTile(),
                   ],
                 ),

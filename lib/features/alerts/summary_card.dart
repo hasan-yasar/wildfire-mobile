@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/format/time_format.dart';
 import '../../core/theme/status_colors.dart';
 import 'alert_models.dart';
@@ -53,12 +54,12 @@ class _SummaryContent extends StatelessWidget {
       // Aktif alarm varsa kart kırmızımsı, yoksa normal kart (yeşil ikonla "her şey yolunda")
       color: hasActive ? colors.errorContainer : null,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
           children: [
             Icon(hasActive ? Icons.local_fire_department : Icons.verified, size: 48,
                 color: hasActive ? status.alarm : status.ok),
-            const SizedBox(width: 16),
+            const Gap(AppSpacing.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,9 +68,9 @@ class _SummaryContent extends StatelessWidget {
                     hasActive
                         ? '${summary.newCount} active alert${summary.newCount == 1 ? '' : 's'}'
                         : 'All clear',
-                    style: text.titleLarge?.copyWith(color: onColor, fontWeight: FontWeight.bold),
+                    style: text.titleLarge?.copyWith(color: onColor),
                   ),
-                  const SizedBox(height: 4),
+                  const Gap(AppSpacing.xs),
                   Text('${summary.last24hCount} in the last 24 hours', style: TextStyle(color: onColor)),
                   Text(
                     lastAlertAt == null ? 'No alerts yet' : 'Last alert: ${formatRelative(lastAlertAt)}',

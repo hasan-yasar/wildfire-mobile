@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/format/time_format.dart';
 import '../../core/theme/status_colors.dart';
 import '../auth/auth_notifier.dart';
@@ -46,14 +47,14 @@ class AlertDetailScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpacing.xl),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(Icons.cloud_off, size: 48),
-                const SizedBox(height: 12),
+                const Gap(AppSpacing.md),
                 Text(friendlyErrorMessage(error), textAlign: TextAlign.center),
-                const SizedBox(height: 16),
+                const Gap(AppSpacing.lg),
                 FilledButton.icon(
                   onPressed: () => ref.invalidate(alertDetailProvider(alertId)),
                   icon: const Icon(Icons.refresh),
@@ -80,14 +81,14 @@ class _AlertDetailBody extends StatelessWidget {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
         // Fotoğraf sadece backend "var" diyorsa istenir (gereksiz 404 isteği olmasın)
         if (alert.hasImage)
           _AlertImage(alertId: alert.id)
         else
           const _ImagePlaceholder(icon: Icons.image_not_supported, text: 'No image captured'),
-        const SizedBox(height: 16),
+        const Gap(AppSpacing.lg),
         Row(
           children: [
             Icon(
@@ -95,7 +96,7 @@ class _AlertDetailBody extends StatelessWidget {
               color: isFire ? status.alarm : status.smoke,
               size: 32,
             ),
-            const SizedBox(width: 8),
+            const Gap(AppSpacing.sm),
             Expanded(
               child: Text(
                 isFire ? 'Fire detected' : 'Smoke detected',
@@ -105,7 +106,7 @@ class _AlertDetailBody extends StatelessWidget {
             AlertStatusChip(status: alert.status),
           ],
         ),
-        const SizedBox(height: 16),
+        const Gap(AppSpacing.lg),
         _Section(title: 'Detection', rows: [
           ('Camera', '${alert.cameraName} (#${alert.cameraId})'),
           ('Confidence', '${(alert.confidence * 100).round()}%'),
@@ -154,19 +155,19 @@ class _Section extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
+            Text(title, style: text.titleSmall),
+            const Gap(AppSpacing.sm),
             for (final (label, value) in rows)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                 child: Row(
                   children: [
                     Expanded(child: Text(label, style: TextStyle(color: colors.onSurfaceVariant))),
-                    Text(value, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(value, style: text.titleSmall),
                   ],
                 ),
               ),
@@ -226,7 +227,7 @@ class _ImagePlaceholder extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 40, color: colors.onSurfaceVariant),
-              const SizedBox(height: 8),
+              const Gap(AppSpacing.sm),
               Text(text, style: TextStyle(color: colors.onSurfaceVariant)),
             ],
           ),

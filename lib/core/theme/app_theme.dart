@@ -60,11 +60,14 @@ abstract final class AppTheme {
     );
 
     final shape12 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    final textTheme = _textTheme(brightness, scheme);
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
+      fontFamily: 'Inter',
+      textTheme: textTheme,
       scaffoldBackgroundColor: background,
       extensions: [status],
       appBarTheme: AppBarTheme(
@@ -73,7 +76,7 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0, // kaydırınca renk değiştirmesin
         centerTitle: false,
-        titleTextStyle: TextStyle(color: scheme.onSurface, fontSize: 20, fontWeight: FontWeight.w600),
+        titleTextStyle: textTheme.titleLarge,
       ),
       cardTheme: CardThemeData(
         color: surface,
@@ -115,8 +118,48 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         side: BorderSide(color: outline),
       ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(side: BorderSide(color: outline)), // kartların kenarıyla aynı ton
+      ),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
       dialogTheme: DialogThemeData(backgroundColor: surfaceHigh),
+    );
+  }
+
+  /// Yazı rolleri. Widget'lar boyut/kalınlık uydurmaz, buradan rol ister:
+  ///   titleLarge  → AppBar başlığı, büyük vurgu (özet kartı)
+  ///   titleMedium → bölüm başlığı ("Recent alerts")
+  ///   titleSmall  → kart başlığı ("Detection", "Theme")
+  ///   bodyLarge/Medium → normal metin, bodySmall → ikincil bilgi
+  ///   labelSmall  → rozet / chip yazısı
+  static TextTheme _textTheme(Brightness brightness, ColorScheme scheme) {
+    // Material'ın varsayılan boyutları (2021 ölçeği) + bizim renklerimiz; font ThemeData.fontFamily'den gelir
+    final base = Typography.material2021(platform: TargetPlatform.android)
+        .englishLike
+        .merge(brightness == Brightness.dark ? Typography.material2021().white : Typography.material2021().black)
+        .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface, fontFamily: 'Inter');
+
+    TextStyle? tune(TextStyle? s, {double? size, FontWeight? weight, double? spacing}) => s?.copyWith(
+          fontSize: size,
+          fontWeight: weight,
+          letterSpacing: spacing,
+          // Tabular rakamlar: her rakam aynı genişlikte → yüzdeler, saatler, "2 / 4" alt alta hizalı durur
+          // ve sayı değişirken yazı titremez. Bu uygulamada metnin çoğu sayı olduğu için her yerde açık.
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+
+    return base.copyWith(
+      headlineMedium: tune(base.headlineMedium, weight: FontWeight.w700, spacing: -0.5),
+      headlineSmall: tune(base.headlineSmall, size: 22, weight: FontWeight.w600, spacing: -0.3),
+      titleLarge: tune(base.titleLarge, size: 20, weight: FontWeight.w600, spacing: -0.2),
+      titleMedium: tune(base.titleMedium, size: 16, weight: FontWeight.w600, spacing: 0),
+      titleSmall: tune(base.titleSmall, size: 14, weight: FontWeight.w600, spacing: 0),
+      bodyLarge: tune(base.bodyLarge, size: 16, spacing: 0),
+      bodyMedium: tune(base.bodyMedium, size: 14, spacing: 0),
+      bodySmall: tune(base.bodySmall, size: 12, spacing: 0)?.copyWith(color: scheme.onSurfaceVariant),
+      labelLarge: tune(base.labelLarge, size: 14, weight: FontWeight.w600, spacing: 0.1),
+      labelMedium: tune(base.labelMedium, size: 12, weight: FontWeight.w500, spacing: 0.2),
+      labelSmall: tune(base.labelSmall, size: 11, weight: FontWeight.w600, spacing: 0.3),
     );
   }
 }

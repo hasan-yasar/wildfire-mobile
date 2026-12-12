@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/server_config.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/theme_mode.dart';
 import '../auth/auth_notifier.dart';
 import '../notifications/notification_permission.dart';
@@ -21,7 +22,7 @@ class AccountTab extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
         Card(
           child: ListTile(
@@ -30,7 +31,7 @@ class AccountTab extends ConsumerWidget {
             subtitle: Text(user == null ? '' : (user.isAdmin ? 'Admin' : 'Operator')),
           ),
         ),
-        const SizedBox(height: 16),
+        const Gap(AppSpacing.lg),
         Card(
           child: Column(
             children: [
@@ -60,16 +61,16 @@ class AccountTab extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const Gap(AppSpacing.lg),
         // Görünüm: seçim telefona kaydedilir, MaterialApp anında yeni temaya geçer (13.1)
         Card(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text('Theme', style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 12),
+                const Gap(AppSpacing.md),
                 SegmentedButton<ThemeMode>(
                   segments: const [
                     ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto), label: Text('System')),
@@ -84,7 +85,7 @@ class AccountTab extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 24),
+        const Gap(AppSpacing.xl),
         OutlinedButton.icon(
           onPressed: () => _confirmSignOut(context, ref),
           icon: const Icon(Icons.logout),

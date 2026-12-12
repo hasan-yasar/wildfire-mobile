@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/theme/app_spacing.dart';
 import 'alert_api.dart';
 import 'alert_list_notifier.dart';
 import 'alert_models.dart';
@@ -118,7 +119,7 @@ class _AlertStatusActionsState extends ConsumerState<AlertStatusActions> {
             label: const Text('False alarm'),
           ),
         ),
-        const SizedBox(width: 12),
+        const Gap(AppSpacing.md),
         Expanded(
           child: FilledButton.icon(
             onPressed: busy ? null : () => _run(_acknowledge),
@@ -141,7 +142,7 @@ class _AlertStatusActionsState extends ConsumerState<AlertStatusActions> {
 
     return SafeArea( // telefonun alt çubuğunun (jest alanı) altında kalmasın
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.md),
         child: Row(children: buttons),
       ),
     );

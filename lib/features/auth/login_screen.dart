@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/config/server_config.dart';
 import '../settings/server_address_dialog.dart';
 import 'auth_notifier.dart';
@@ -70,7 +71,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpacing.xl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
               child: AutofillGroup( // şifre yöneticisi iki alanı birlikte doldurabilsin
@@ -80,12 +81,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Icon(Icons.local_fire_department, size: 64, color: colors.primary),
-                      const SizedBox(height: 8),
+                      const Gap(AppSpacing.sm),
                       Text('Wildfire Alerts', textAlign: TextAlign.center, style: text.headlineMedium),
-                      const SizedBox(height: 4),
+                      const Gap(AppSpacing.xs),
                       Text('Sign in to continue', textAlign: TextAlign.center,
                           style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
-                      const SizedBox(height: 32),
+                      const Gap(AppSpacing.xxl),
                       TextFormField(
                         controller: _usernameController,
                         decoration: const InputDecoration(
@@ -99,7 +100,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         autofillHints: const [AutofillHints.username],
                         validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your username' : null,
                       ),
-                      const SizedBox(height: 16),
+                      const Gap(AppSpacing.lg),
                       TextFormField(
                         controller: _passwordController,
                         obscureText: _obscurePassword,
@@ -121,20 +122,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
                       ),
                       if (_error != null) ...[
-                        const SizedBox(height: 16),
+                        const Gap(AppSpacing.lg),
                         Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.error)),
                       ],
-                      const SizedBox(height: 24),
+                      const Gap(AppSpacing.xl),
                       FilledButton(
                         onPressed: _submitting ? null : _submit,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                           child: _submitting
                               ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                               : const Text('Sign in'),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const Gap(AppSpacing.xl),
                       const ServerAddressTile(),
                     ],
                   ),
@@ -193,7 +194,7 @@ class _ServerAddressTileState extends ConsumerState<ServerAddressTile> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
             child: Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(

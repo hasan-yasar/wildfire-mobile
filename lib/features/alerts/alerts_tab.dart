@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/theme/app_spacing.dart';
 import 'alert_list_notifier.dart';
 import 'alert_models.dart';
 import 'alert_providers.dart';
@@ -33,19 +34,19 @@ class AlertsTab extends ConsumerWidget {
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           const SummaryCard(),
-          const SizedBox(height: 24),
+          const Gap(AppSpacing.xl),
           Text('Recent alerts', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const Gap(AppSpacing.sm),
           _FilterChips(selected: filter),
-          const SizedBox(height: 8),
+          const Gap(AppSpacing.sm),
           ...alerts.when(
             data: (list) => [
               if (list.items.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.all(32),
+                  padding: const EdgeInsets.all(AppSpacing.xxl),
                   child: Center(
                     child: Text(filter == null
                         ? 'No alerts yet'
@@ -55,7 +56,7 @@ class AlertsTab extends ConsumerWidget {
               for (final alert in list.items) AlertTile(alert: alert),
               if (list.loadMoreError != null)
                 Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
                   child: Text(
                     friendlyErrorMessage(list.loadMoreError!),
                     textAlign: TextAlign.center,
@@ -64,7 +65,7 @@ class AlertsTab extends ConsumerWidget {
                 ),
               if (list.hasNext)
                 Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
                   child: Center(
                     child: list.isLoadingMore
                         ? const CircularProgressIndicator()
@@ -77,7 +78,7 @@ class AlertsTab extends ConsumerWidget {
             ],
             loading: () => [
               const Padding(
-                padding: EdgeInsets.all(32),
+                padding: EdgeInsets.all(AppSpacing.xxl),
                 child: Center(child: CircularProgressIndicator()),
               ),
             ],
@@ -119,7 +120,7 @@ class _FilterChips extends ConsumerWidget {
         children: [
           for (final option in options)
             Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: ChoiceChip(
                 label: Text(option?.label ?? 'All'),
                 selected: selected == option,

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../core/theme/app_spacing.dart';
+
 /// Bildirim izni verildi mi? (Android 13+ POST_NOTIFICATIONS; daha eski sürümlerde her zaman true)
 /// build() sadece durumu OKUR, pencere açmaz: ayarlardan dönünce invalidate edip tekrar okuyabilelim.
 final notificationPermissionProvider =
@@ -71,15 +73,15 @@ class _NotificationPermissionBannerState extends ConsumerState<NotificationPermi
 
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 0),
       child: Card(
         color: colors.errorContainer,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.sm, AppSpacing.sm),
           child: Row(
             children: [
               Icon(Icons.notifications_off, color: colors.onErrorContainer),
-              const SizedBox(width: 12),
+              const Gap(AppSpacing.md),
               Expanded(
                 child: Text(
                   'Notifications are off. You will not be alerted about new fires.',

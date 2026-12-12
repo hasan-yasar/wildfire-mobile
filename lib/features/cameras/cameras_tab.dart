@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/theme/app_spacing.dart';
 import 'camera_api.dart';
 import 'camera_fullscreen_page.dart';
 import 'camera_status_polling.dart';
@@ -47,18 +48,18 @@ class _CamerasTabState extends ConsumerState<CamerasTab> with CameraStatusPollin
           if (list == null && cameras.hasError)
             _ErrorCard(error: cameras.error!, onRetry: () => ref.invalidate(camerasProvider))
           else if (list == null)
-            const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
+            const Padding(padding: EdgeInsets.all(AppSpacing.xxl), child: Center(child: CircularProgressIndicator()))
           else if (list.isEmpty)
-            const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No cameras')))
+            const Padding(padding: EdgeInsets.all(AppSpacing.xxl), child: Center(child: Text('No cameras')))
           else ...[
             // Liste var ama son yenileme başarısız: ızgara kalsın, durumun eski olabileceğini söyle
             if (cameras.hasError)
               Container(
                 color: Theme.of(context).colorScheme.errorContainer,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 6),
                 child: Text(
                   'Camera status could not be refreshed: ${friendlyErrorMessage(cameras.error!)}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer, fontSize: 12),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onErrorContainer),
                 ),
               ),
             LayoutBuilder(
@@ -95,7 +96,7 @@ class _ErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Card(
         child: ListTile(
           leading: const Icon(Icons.cloud_off),

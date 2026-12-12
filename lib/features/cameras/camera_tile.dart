@@ -65,7 +65,7 @@ class CameraHeader extends StatelessWidget {
               camera.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: status.onCameraHeader, fontWeight: FontWeight.w500),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(color: status.onCameraHeader),
             ),
           ),
           if (camera.openAlerts > 0) ...[
@@ -118,10 +118,9 @@ class _OpenAlertsBadge extends StatelessWidget {
       ),
       child: Text(
         count > 99 ? '99+' : '$count',
-        style: TextStyle(
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: onAlarm ? status.alarm : status.onAlarm,
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
