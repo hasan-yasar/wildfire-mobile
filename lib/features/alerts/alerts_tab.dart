@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/time_format.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/status_colors.dart';
 import '../../core/widgets/skeleton.dart';
@@ -47,7 +48,8 @@ class AlertsTab extends ConsumerWidget {
           ...alerts.when(
             data: (list) => [
               if (list.items.isEmpty) _EmptyAlerts(filter: filter),
-              for (final alert in list.items) AlertTile(alert: alert),
+              // Günlere göre gruplar: "TODAY", "YESTERDAY", "01 DEC" başlığı + o günün satırları tek kartta
+              for (final day in groupByDay(list.items)) _DayGroup(alerts: day),
               // Sonraki sayfa gelmedi: liste kalır, altta tek satırlık hata + Retry (aynı isteği tekrar dener)
               if (list.loadMoreError != null)
                 StatusView.error(
@@ -146,7 +148,7 @@ class _EmptyAlerts extends StatelessWidget {
   }
 }
 
-/// İlk yüklemede liste taslağı: AlertTile ile aynı düzen (daire + iki satır + rozet)
+/// İlk yüklemede liste taslağı: gün başlığı + tek kartta 5 satır (AlertTile ile aynı düzen)
 class _AlertListSkeleton extends StatelessWidget {
   const _AlertListSkeleton();
 
@@ -154,32 +156,102 @@ class _AlertListSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SkeletonPulse(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < 5; i++)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-                child: Row(
-                  children: [
-                    SkeletonBox.circle(size: 40),
-                    Gap(AppSpacing.lg),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SkeletonBox(width: 150, height: 16),
-                          Gap(AppSpacing.sm),
-                          SkeletonBox(width: 190, height: 12),
-                        ],
-                      ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.md, 0, AppSpacing.sm),
+            child: SkeletonBox(width: 60, height: 10),
+          ),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < 5; i++) ...[
+                  if (i > 0) const Divider(height: 1, indent: 68),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.md),
+                    child: Row(
+                      children: [
+                        SkeletonBox.circle(size: 40),
+                        Gap(AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SkeletonBox(width: 150, height: 16),
+                              Gap(AppSpacing.sm),
+                              SkeletonBox(width: 80, height: 12),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            SkeletonBox(width: 36, height: 12),
+                            Gap(AppSpacing.sm),
+                            SkeletonBox(width: 44, height: 20, radius: 10),
+                          ],
+                        ),
+                      ],
                     ),
-                    SkeletonBox(width: 44, height: 22, radius: 11),
-                  ],
-                ),
-              ),
+                  ),
+                ],
+              ],
             ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// Liste zaten en yeni üstte geliyor; art arda gelen aynı günlü alarmları bir grupta toplar.
+/// (Sayfalı yüklemede yeni sayfa önceki günün devamıysa o grup büyür; yeni başlık açılmaz.)
+List<List<Alert>> groupByDay(List<Alert> alerts) {
+  final groups = <List<Alert>>[];
+  for (final alert in alerts) {
+    if (groups.isNotEmpty && isSameDay(groups.last.first.receivedAt, alert.receivedAt)) {
+      groups.last.add(alert);
+    } else {
+      groups.add([alert]);
+    }
+  }
+  return groups;
+}
+
+/// Bir günün başlığı ve satırları (aralarında ince çizgi)
+class _DayGroup extends StatelessWidget {
+  const _DayGroup({required this.alerts});
+
+  final List<Alert> alerts;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.md, 0, AppSpacing.sm),
+          child: Text(
+            formatDayHeader(alerts.first.receivedAt).toUpperCase(),
+            style: text.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, letterSpacing: 0.8),
+          ),
+        ),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias, // NEW şeridi ve dokunma dalgası yuvarlak köşelerden taşmasın
+          child: Column(
+            children: [
+              for (final (i, alert) in alerts.indexed) ...[
+                if (i > 0) const Divider(height: 1, indent: 68), // ikonun sağından başlasın
+                AlertTile(key: ValueKey(alert.id), alert: alert),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

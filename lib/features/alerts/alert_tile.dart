@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/time_format.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/status_colors.dart';
 import 'alert_models.dart';
 import 'alert_detail_screen.dart';
 
-/// Listedeki tek bir alarm satırı
+/// Listedeki tek bir alarm satırı (13.4: kartsız, düz satır; günün kartı bunları alt alta dizer).
+/// Bakılmamış (NEW) alarm: solda kırmızı şerit + kalın kamera adı → listede ilk bakışta seçilir.
 class AlertTile extends StatelessWidget {
   const AlertTile({super.key, required this.alert});
 
@@ -14,26 +16,71 @@ class AlertTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = context.status;
+    final text = Theme.of(context).textTheme;
     final isFire = alert.type == AlertType.fire;
+    final isNew = alert.status == AlertStatus.newAlert;
 
-    return Card(
-      child: ListTile(
-        leading: CircleAvatar(
-          // Yangın kırmızı, duman kehribar: listede bir bakışta ayırt edilsin
-          backgroundColor: isFire ? status.alarmContainer : status.smokeContainer,
-          child: Icon(
-            isFire ? Icons.local_fire_department : Icons.cloud,
-            color: isFire ? status.alarm : status.smoke,
-          ),
-        ),
-        title: Text(alert.cameraName),
-        subtitle: Text(
-          '${isFire ? 'Fire' : 'Smoke'} · ${(alert.confidence * 100).round()}% · '
-              '${formatRelative(alert.receivedAt)}',
-        ),
-        trailing: AlertStatusChip(status: alert.status),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: alert.id)),
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: alert.id)),
+      ),
+      // IntrinsicHeight: şerit satırın tam boyu kadar uzasın
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 4, color: isNew ? status.alarm : Colors.transparent),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.lg, AppSpacing.md),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      // Yangın kırmızı, duman kehribar: listede bir bakışta ayırt edilsin
+                      backgroundColor: isFire ? status.alarmContainer : status.smokeContainer,
+                      child: Icon(
+                        isFire ? Icons.local_fire_department : Icons.cloud,
+                        size: 22,
+                        color: isFire ? status.alarm : status.smoke,
+                      ),
+                    ),
+                    const Gap(AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            alert.cameraName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyLarge?.copyWith(fontWeight: isNew ? FontWeight.w700 : FontWeight.w500),
+                          ),
+                          const Gap(2),
+                          Text(
+                            '${isFire ? 'Fire' : 'Smoke'} · ${(alert.confidence * 100).round()}%',
+                            style: text.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Gap(AppSpacing.sm),
+                    // Sağ sütun: saat üstte, durum rozeti altta (gün zaten grup başlığında)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(formatTime(alert.receivedAt), style: text.labelMedium),
+                        const Gap(AppSpacing.xs),
+                        AlertStatusChip(status: alert.status),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
