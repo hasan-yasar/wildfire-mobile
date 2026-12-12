@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/api/api_client.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/skeleton.dart';
+import '../../core/widgets/status_view.dart';
 import '../../core/format/time_format.dart';
 import '../../core/theme/status_colors.dart';
 import '../auth/auth_notifier.dart';
@@ -44,23 +45,13 @@ class AlertDetailScreen extends ConsumerWidget {
           },
           child: _AlertDetailBody(alert: alert),
         ),
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const _DetailSkeleton(),
         error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.cloud_off, size: 48),
-                const Gap(AppSpacing.md),
-                Text(friendlyErrorMessage(error), textAlign: TextAlign.center),
-                const Gap(AppSpacing.lg),
-                FilledButton.icon(
-                  onPressed: () => ref.invalidate(alertDetailProvider(alertId)),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
-              ],
+          child: SingleChildScrollView(
+            child: StatusView.error(
+              title: 'Could not load this alert',
+              error: error,
+              onRetry: () => ref.invalidate(alertDetailProvider(alertId)),
             ),
           ),
         ),
@@ -232,6 +223,57 @@ class _ImagePlaceholder extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+/// Detay yüklenirken: fotoğraf + başlık + iki bilgi kartının taslağı
+class _DetailSkeleton extends StatelessWidget {
+  const _DetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget section(int rows) => Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SkeletonBox(width: 100),
+                const Gap(AppSpacing.md),
+                for (var i = 0; i < rows; i++) ...[
+                  const Row(
+                    children: [
+                      SkeletonBox(width: 90, height: 12),
+                      Spacer(),
+                      SkeletonBox(width: 70, height: 12),
+                    ],
+                  ),
+                  const Gap(AppSpacing.md),
+                ],
+              ],
+            ),
+          ),
+        );
+
+    return SkeletonPulse(
+      child: ListView(
+        padding: AppSpacing.page,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          const AspectRatio(aspectRatio: 16 / 9, child: SkeletonBox(radius: 16)),
+          const Gap(AppSpacing.lg),
+          const Row(
+            children: [
+              SkeletonBox.circle(size: 32),
+              Gap(AppSpacing.sm),
+              SkeletonBox(width: 160, height: 22),
+            ],
+          ),
+          const Gap(AppSpacing.lg),
+          section(4),
+          section(3),
+        ],
       ),
     );
   }

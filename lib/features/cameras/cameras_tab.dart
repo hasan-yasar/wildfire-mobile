@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/status_colors.dart';
+import '../../core/widgets/skeleton.dart';
+import '../../core/widgets/status_view.dart';
 import 'camera_api.dart';
 import 'camera_fullscreen_page.dart';
 import 'camera_status_polling.dart';
@@ -46,11 +49,19 @@ class _CamerasTabState extends ConsumerState<CamerasTab> with CameraStatusPollin
         padding: const EdgeInsets.only(top: _gap),
         children: [
           if (list == null && cameras.hasError)
-            _ErrorCard(error: cameras.error!, onRetry: () => ref.invalidate(camerasProvider))
+            StatusView.error(
+              title: 'Could not load cameras',
+              error: cameras.error!,
+              onRetry: () => ref.invalidate(camerasProvider),
+            )
           else if (list == null)
-            const Padding(padding: EdgeInsets.all(AppSpacing.xxl), child: Center(child: CircularProgressIndicator()))
+            const _SkeletonGrid() // ilk yükleme: 4 boş hücre taslağı (13.3)
           else if (list.isEmpty)
-            const Padding(padding: EdgeInsets.all(AppSpacing.xxl), child: Center(child: Text('No cameras')))
+            const StatusView(
+              icon: Icons.videocam_off_outlined,
+              title: 'No cameras yet',
+              message: 'Cameras added on the server will appear here.',
+            )
           else ...[
             // Liste var ama son yenileme başarısız: ızgara kalsın, durumun eski olabileceğini söyle
             if (cameras.hasError)
@@ -87,24 +98,51 @@ class _CamerasTabState extends ConsumerState<CamerasTab> with CameraStatusPollin
   }
 }
 
-class _ErrorCard extends StatelessWidget {
-  const _ErrorCard({required this.error, required this.onRetry});
+/// İlk yüklemede ızgaranın taslağı: gerçek hücreyle aynı ölçüler (koyu başlık + 16:9 siyah alan)
+class _SkeletonGrid extends StatelessWidget {
+  const _SkeletonGrid();
 
-  final Object error;
-  final VoidCallback onRetry;
+  static const _gap = 2.0;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Card(
-        child: ListTile(
-          leading: const Icon(Icons.cloud_off),
-          title: const Text('Could not load cameras'),
-          subtitle: Text(friendlyErrorMessage(error)),
-          trailing: IconButton(icon: const Icon(Icons.refresh), tooltip: 'Retry', onPressed: onRetry),
-        ),
-      ),
+    final status = context.status;
+    // Koyu başlığın üstünde gri kutu görünmez → yarı saydam beyaz
+    const onDark = Color(0x33FFFFFF);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileWidth = (constraints.maxWidth - _gap) / 2;
+        return SkeletonPulse(
+          child: Wrap(
+            spacing: _gap,
+            runSpacing: _gap,
+            children: [
+              for (var i = 0; i < 4; i++)
+                SizedBox(
+                  width: tileWidth,
+                  child: Column(
+                    children: [
+                      Container(
+                        height: 36,
+                        color: status.cameraHeader,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: const Row(
+                          children: [
+                            SkeletonBox.circle(size: 10, color: onDark),
+                            Gap(AppSpacing.sm),
+                            SkeletonBox(width: 90, height: 12, color: onDark),
+                          ],
+                        ),
+                      ),
+                      const AspectRatio(aspectRatio: 16 / 9, child: ColoredBox(color: Colors.black)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

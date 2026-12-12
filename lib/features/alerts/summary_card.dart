@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/api/api_client.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/format/time_format.dart';
+import '../../core/widgets/skeleton.dart';
+import '../../core/widgets/status_view.dart';
 import '../../core/theme/status_colors.dart';
 import 'alert_models.dart';
 import 'alert_providers.dart';
@@ -17,20 +18,13 @@ class SummaryCard extends ConsumerWidget {
 
     return summary.when(
       data: (s) => _SummaryContent(summary: s),
-      loading: () => const Card(
-        child: SizedBox(height: 120, child: Center(child: CircularProgressIndicator())),
-      ),
-      error: (error, _) => Card(
-        child: ListTile(
-          leading: const Icon(Icons.cloud_off),
-          title: const Text('Could not load the summary'),
-          subtitle: Text(friendlyErrorMessage(error)),
-          trailing: IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Retry',
-            onPressed: () => ref.invalidate(alertSummaryProvider),
-          ),
-        ),
+      loading: () => const _SummarySkeleton(),
+      // Tek satırlık hata: liste altta yine görünebilsin, ekranı iki büyük hata kaplamasın
+      error: (error, _) => StatusView.error(
+        title: 'Could not load the summary',
+        error: error,
+        onRetry: () => ref.invalidate(alertSummaryProvider),
+        compact: true,
       ),
     );
   }
@@ -80,6 +74,40 @@ class _SummaryContent extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Özet kartının taslağı: ikon + üç satır, gerçek kartla aynı yükseklikte
+class _SummarySkeleton extends StatelessWidget {
+  const _SummarySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Card(
+      child: Padding(
+        padding: EdgeInsets.all(AppSpacing.lg),
+        child: SkeletonPulse(
+          child: Row(
+            children: [
+              SkeletonBox.circle(size: 48),
+              Gap(AppSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox(width: 160, height: 20),
+                    Gap(AppSpacing.sm),
+                    SkeletonBox(width: 140),
+                    Gap(AppSpacing.xs),
+                    SkeletonBox(width: 120),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
