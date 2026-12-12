@@ -113,7 +113,11 @@ class _MjpegViewState extends ConsumerState<MjpegView> {
         return; // bu arada durduruldu
       }
       _subscription = mjpegFrames(bytes).listen(
-        _onFrame,
+        (frame) {
+          if (generation == _generation) {
+            _onFrame(frame); // durdurulduktan sonra gelen kareler yok sayılır
+          }
+        },
         onError: (Object e) => _onFailure(generation, e),
         // Backend yayını düzgünce bitirdi (5 dk sınırı): hemen yeniden bağlan, token o sırada kontrol edilir
         onDone: () => _scheduleRetry(generation, Duration.zero),
@@ -130,10 +134,15 @@ class _MjpegViewState extends ConsumerState<MjpegView> {
     _retryTimer?.cancel();
     _staleTimer?.cancel();
     _staleTimer = null;
-    _subscription?.cancel(); // akışı bırakmak HTTP bağlantısını kapatır
-    _subscription = null;
-    _cancelToken?.cancel();  // henüz bağlanıyorsa isteği iptal et
+    // HTTP bağlantısını gerçekten kapatan şey isteğin İPTALİ (aboneliği bırakmak dio'da bağlantıyı açık tutuyor,
+    // backend'de izleyici sayısı birikiyordu → 429). İptal, akışa bir "cancelled" hatası olarak gelir:
+    // abonelik o sırada hâlâ dinlediği için hata _onFailure'a düşer ve orada yok sayılır.
+    _cancelToken?.cancel();
     _cancelToken = null;
+    final subscription = _subscription;
+    _subscription = null;
+    // Güvenlik ağı: iptal hatası bir sebeple gelmezse abonelik 1 sn sonra yine de bırakılır
+    Timer(const Duration(seconds: 1), () => subscription?.cancel());
   }
 
   void _onFailure(int generation, Object error) {

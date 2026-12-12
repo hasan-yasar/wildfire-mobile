@@ -84,6 +84,12 @@ class ApiClient {
     return response.data!;
   }
 
+  /// GET isteği atar ve JSON dizisini döndürür (örn. GET /api/cameras → [ {...}, {...} ]).
+  Future<List<dynamic>> getJsonList(String path) async {
+    final response = await _dio.get<List<dynamic>>(path);
+    return response.data!;
+  }
+
   /// POST isteği atar (gövde JSON). Cevap gövdesi yoksa (204) null döner.
   Future<Map<String, dynamic>?> postJson(String path, Map<String, dynamic> body) async {
     final response = await _dio.post<Map<String, dynamic>>(path, data: body);
