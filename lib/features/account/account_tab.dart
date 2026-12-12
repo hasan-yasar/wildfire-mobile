@@ -7,6 +7,7 @@ import '../../core/theme/theme_mode.dart';
 import '../../core/widgets/section_label.dart';
 import '../auth/auth_notifier.dart';
 import '../notifications/notification_permission.dart';
+import '../admin/users_screen.dart';
 
 /// Account sekmesi: kim olarak girildiği, bağlı sunucu, bildirim izni ve çıkış.
 /// (12.4'e kadar bunlar sağ üstteki hesap menüsündeydi.)
@@ -83,6 +84,21 @@ class AccountTab extends ConsumerWidget {
                 : null,
           ),
         ),
+        // Yönetim (15.4): sadece ADMIN görür. Asıl kontrol backend'de (OPERATOR çağırsa 403).
+        if (user != null && user.isAdmin) ...[
+          const SectionLabel('Administration'),
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: const Icon(Icons.manage_accounts_outlined),
+              title: const Text('Users'),
+              subtitle: const Text('Activate, delete, invite'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UsersScreen())),
+            ),
+          ),
+        ],
         // Görünüm: seçim telefona kaydedilir, MaterialApp anında yeni temaya geçer (13.1)
         const SectionLabel('Appearance'),
         Card(
