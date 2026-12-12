@@ -26,19 +26,26 @@ class AuthGate extends ConsumerWidget {
         SignedIn() => const NotificationTapHandler(child: AppShell()),
         SignedOut() => const LoginScreen(),
       },
-      // Açılış: logo + ince ilerleme çubuğu. 13.7'deki açılış (splash) ekranının görsel devamı.
+      // Açılış: splash'taki CoreAI logosu AYNI yerde ve boyutta kalır, altında ilerleme çubuğu belirir (13.7).
+      // Stack: logo tam ortada; çubuk ayrı katmanda logonun altında → çubuk eklenince logo yukarı kaymaz.
       loading: () => Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const AppLogo(size: 80),
-              const Gap(AppSpacing.xl),
-              const SizedBox(width: 120, child: LinearProgressIndicator()),
-              const Gap(AppSpacing.md),
-              Text('Signing in…', style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
+        body: Stack(
+          children: [
+            const Center(child: CoreAiLogo()),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(top: CoreAiLogo.splashHeight + AppSpacing.xxl * 2),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(width: 120, child: LinearProgressIndicator()),
+                    const Gap(AppSpacing.md),
+                    Text('Signing in…', style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
       // Açılışta sunucuya ulaşılamadı. Token silinmedi; sunucu gelince "Retry" ile devam edilir.

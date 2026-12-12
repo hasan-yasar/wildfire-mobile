@@ -29,3 +29,23 @@ class AppLogo extends StatelessWidget {
     );
   }
 }
+
+/// CoreAI logosu (C + coreAI). Açılış (splash) ve "Signing in…" ekranında.
+/// Logonun "core" yazısı beyaz → açık temada kaybolmasın diye koyu yazılı varyant seçilir.
+class CoreAiLogo extends StatelessWidget {
+  const CoreAiLogo({super.key, this.height = splashHeight});
+
+  /// Android 12 splash'ında logonun göründüğü yükseklik (~152×115 dp): aynı boyutta çizersek
+  /// splash → "Signing in…" geçişinde logo yerinden oynamaz.
+  static const double splashHeight = 115;
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = Theme.of(context).brightness == Brightness.dark
+        ? 'assets/brand/coreai_logo_on_dark.png'
+        : 'assets/brand/coreai_logo_on_light.png';
+    return Image.asset(asset, height: height, semanticLabel: 'CoreAI');
+  }
+}

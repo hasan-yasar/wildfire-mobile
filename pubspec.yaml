@@ -54,6 +54,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -65,6 +67,12 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # CoreAI logosu ("Signing in" ekranı): koyu zemin için beyaz yazılı, açık tema için koyu yazılı varyant.
+  # tools/generate_icons.swift üretir (kaynak: tools/brand/coreAI.jpeg)
+  assets:
+    - assets/brand/coreai_logo_on_dark.png
+    - assets/brand/coreai_logo_on_light.png
 
   # Inter (SIL Open Font License, assets/fonts/OFL.txt): uygulamaya gömülü, internet gerekmez (13.2)
   fonts:
@@ -108,3 +116,26 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# --- 13.7: uygulama ikonu ve açılış ekranı ---
+# Görseller tools/generate_icons.swift ile üretilir (assets/icon). Değişince:
+#   swift tools/generate_icons.swift && dart run flutter_launcher_icons && dart run flutter_native_splash:create
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon/icon.png                         # Android 8 öncesi tek parça ikon
+  adaptive_icon_background: assets/icon/icon_background.png # gradyan katmanı
+  adaptive_icon_foreground: assets/icon/icon_foreground.png # beyaz alev katmanı
+  adaptive_icon_monochrome: assets/icon/icon_monochrome.png # Android 13+ temalı ikon
+  min_sdk_android: 21
+
+flutter_native_splash:
+  # Her zaman koyu (13.7 kararı): Flutter başlamadan çizildiği için uygulamadaki tema seçimini bilemez;
+  # varsayılan tema koyu olduğu için koyu splash → koyu "Signing in…" ekranına kesintisiz geçiş.
+  color: "#0E1217"            # AppColors.darkBackground
+  image: assets/icon/splash_logo.png   # ortada CoreAI logosu (alev yok)
+  android_12:                 # Android 12+ kendi SplashScreen API'si: arka plan + ortada ikon
+    color: "#0E1217"
+    image: assets/icon/splash_icon.png
+  ios: false
+  web: false
