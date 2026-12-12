@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../home/home_screen.dart';
+import '../notifications/notification_taps.dart';
 import 'auth_notifier.dart';
 import 'login_screen.dart';
 
@@ -18,7 +19,8 @@ class AuthGate extends ConsumerWidget {
     return auth.when(
       // switch + sealed class: SignedIn/SignedOut dışında bir durum olamaz, derleyici bunu biliyor
       data: (state) => switch (state) {
-        SignedIn() => const HomeScreen(),
+        // Bildirime dokunulduysa detay ekranı ancak giriş yapılmışken açılır (11.6)
+        SignedIn() => const NotificationTapHandler(child: HomeScreen()),
         SignedOut() => const LoginScreen(),
       },
       loading: () => const Scaffold(

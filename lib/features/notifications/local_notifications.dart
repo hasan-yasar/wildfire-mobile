@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -26,6 +27,10 @@ class LocalNotifications {
   );
 
   final _plugin = FlutterLocalNotificationsPlugin();
+  final _taps = StreamController<int>.broadcast();
+
+  /// Kendi gösterdiğimiz (ön plan) bildirimlerden birine dokunulunca alarm id'si (payload) gelir (11.6).
+  Stream<int> get taps => _taps.stream;
 
   /// Uygulama başlarken bir kez (main): eklentiyi hazırla ve kanalı oluştur.
   /// Kanal zaten varsa Android bu çağrıyı sessizce yok sayar (ayarlarını değiştirmez).
@@ -34,10 +39,29 @@ class LocalNotifications {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
+      // Uygulama açıkken ya da arka plandayken yerel bildirime dokunuş
+      onDidReceiveNotificationResponse: (response) => _emitTap(response.payload),
     );
     await _plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
         ?.createNotificationChannel(channel);
+  }
+
+  /// Uygulama, kendi gösterdiğimiz bir bildirime dokunularak SIFIRDAN mı başladı? Öyleyse alarm id'si.
+  /// (Ön planda bildirim gösterildi → uygulama kapatıldı → sonra bildirime dokunuldu durumu.)
+  Future<int?> launchAlertId() async {
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    if (details == null || !details.didNotificationLaunchApp) {
+      return null;
+    }
+    return int.tryParse(details.notificationResponse?.payload ?? '');
+  }
+
+  void _emitTap(String? payload) {
+    final id = int.tryParse(payload ?? '');
+    if (id != null) {
+      _taps.add(id);
+    }
   }
 
   /// Uygulama AÇIKKEN gelen FCM mesajını bildirim olarak göster.

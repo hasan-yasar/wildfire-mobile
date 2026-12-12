@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/config/server_config.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/notifications/local_notifications.dart';
+import 'features/notifications/notification_taps.dart';
 
 Future<void> main() async {
   // runApp'ten önce bir eklenti (shared_preferences) kullanacağımız için gerekli
@@ -29,11 +30,14 @@ Future<void> main() async {
   ));
 }
 
-class WildfireApp extends StatelessWidget {
+class WildfireApp extends ConsumerWidget {
   const WildfireApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Bildirime dokunuşları uygulama açıldığı andan itibaren dinle (getInitialMessage bir kez verilir)
+    ref.watch(notificationTapsProvider);
+
     return MaterialApp(
       title: 'Wildfire Alerts',
       theme: ThemeData(colorSchemeSeed: Colors.deepOrange), // 13. adımda profesyonelleşecek
