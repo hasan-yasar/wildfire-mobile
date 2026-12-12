@@ -7,6 +7,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_logo.dart';
 import '../settings/server_address_dialog.dart';
 import 'auth_notifier.dart';
+import 'register_screen.dart';
 
 /// Giriş ekranı. Form alanları, "giriş yapılıyor" ve hata mesajı bu ekrana özel → setState.
 /// Oturumun kendisi (giriş yapıldı mı) uygulama geneli → authProvider (Riverpod).
@@ -90,7 +91,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       const Gap(AppSpacing.xxl),
                       // Hata: düz kırmızı yazı yerine ikonlu, renkli şerit → gözden kaçmaz
                       if (_error != null) ...[
-                        _ErrorBanner(message: _error!),
+                        ErrorBanner(message: _error!),
                         const Gap(AppSpacing.lg),
                       ],
                       TextFormField(
@@ -133,7 +134,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Text('Sign in'),
                       ),
-                      const Gap(AppSpacing.xxl),
+                      const Gap(AppSpacing.md),
+                      // Davet koduyla kayıt (15. adım). Açık kayıt yok: kodu admin verir.
+                      TextButton(
+                        onPressed: _submitting
+                            ? null
+                            : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RegisterScreen())),
+                        child: const Text('Have an invite code? Create account'),
+                      ),
+                      const Gap(AppSpacing.xl),
                       // Sunucu ayarı: sönük küçük bağlantı (son kullanıcının işi değil)
                       const Center(child: ServerSettingsLink()),
                     ],
@@ -148,9 +157,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-/// Giriş hatası şeridi: "Invalid username or password", "Too many failed attempts…", oturum süresi doldu…
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
+/// Giriş/kayıt hatası şeridi (kayıt ekranı da kullanıyor): "Invalid username or password", "Too many failed attempts…", oturum süresi doldu…
+class ErrorBanner extends StatelessWidget {
+  const ErrorBanner({super.key, required this.message});
 
   final String message;
 

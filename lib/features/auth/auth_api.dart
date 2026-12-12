@@ -40,9 +40,31 @@ class AuthApi {
     await _client.postJson('/api/auth/logout', {'refreshToken': refreshToken});
   }
 
-  /// GET /api/auth/me → token kime ait
-  Future<({String username, String role})> me() async {
+  /// POST /api/auth/register (15. adım) → üretilen kullanıcı adı + giriş token'ları.
+  /// Rol gönderilmez: davet kodundan gelir. Hatalar: 400 (geçersiz kod / alanlar), 429 (çok deneme).
+  Future<({String username, TokenPair tokens})> register({
+    required String firstName,
+    required String lastName,
+    required String inviteCode,
+    required String password,
+  }) async {
+    final json = await _client.postJson('/api/auth/register', {
+      'firstName': firstName,
+      'lastName': lastName,
+      'inviteCode': inviteCode,
+      'password': password,
+    });
+    return (username: json!['username'] as String, tokens: TokenPair.fromJson(json));
+  }
+
+  /// GET /api/auth/me → token kime ait (ad soyad eski kullanıcılarda null)
+  Future<({String username, String role, String? firstName, String? lastName})> me() async {
     final json = await _client.getJson('/api/auth/me');
-    return (username: json['username'] as String, role: json['role'] as String);
+    return (
+      username: json['username'] as String,
+      role: json['role'] as String,
+      firstName: json['firstName'] as String?,
+      lastName: json['lastName'] as String?,
+    );
   }
 }

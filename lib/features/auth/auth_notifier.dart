@@ -22,12 +22,20 @@ class SignedOut extends AuthState {
 }
 
 class SignedIn extends AuthState {
-  const SignedIn({required this.username, required this.role});
+  const SignedIn({required this.username, required this.role, this.firstName, this.lastName});
 
   final String username;
   final String role; // "ADMIN" / "OPERATOR"
+  final String? firstName; // 15. adımdan önce eklenen kullanıcılarda (admin, ali) null
+  final String? lastName;
 
   bool get isAdmin => role == 'ADMIN';
+
+  /// "Çağla Güneş"; adı yoksa kullanıcı adı
+  String get displayName {
+    final full = [firstName, lastName].whereType<String>().join(' ').trim();
+    return full.isEmpty ? username : full;
+  }
 }
 
 /// Uygulamanın oturum durumu. `AsyncValue<AuthState>`:
@@ -58,6 +66,31 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     final tokens = await ref.read(authApiProvider).login(username, password);
     ref.read(accessTokenHolderProvider).value = tokens.accessToken;              // bellekte
     await ref.read(tokenStorageProvider).saveRefreshToken(tokens.refreshToken); // şifreli depoda
+    state = AsyncData(await _currentUser());
+  }
+
+  /// Kayıt (15. adım), iki aşamalı: önce token'lar kaydedilir ve üretilen kullanıcı adı döner (ekran onu
+  /// gösterir), sonra [finishSignIn] ile ana ekrana geçilir. Tek aşama olsaydı state değişince ana ekran
+  /// hemen açılır, kayıt ekranı kullanıcı adını gösteremeden kaybolurdu.
+  Future<String> register({
+    required String firstName,
+    required String lastName,
+    required String inviteCode,
+    required String password,
+  }) async {
+    final result = await ref.read(authApiProvider).register(
+          firstName: firstName,
+          lastName: lastName,
+          inviteCode: inviteCode,
+          password: password,
+        );
+    ref.read(accessTokenHolderProvider).value = result.tokens.accessToken;
+    await ref.read(tokenStorageProvider).saveRefreshToken(result.tokens.refreshToken);
+    return result.username;
+  }
+
+  /// Kayıttan sonra: oturum zaten açık (token'lar kayıtlı), ana ekrana geç
+  Future<void> finishSignIn() async {
     state = AsyncData(await _currentUser());
   }
 
@@ -97,6 +130,6 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// Token'ın kime ait olduğunu sunucuya sorar (aynı zamanda token'ın çalıştığını doğrular).
   Future<SignedIn> _currentUser() async {
     final me = await ref.read(authApiProvider).me();
-    return SignedIn(username: me.username, role: me.role);
+    return SignedIn(username: me.username, role: me.role, firstName: me.firstName, lastName: me.lastName);
   }
 }

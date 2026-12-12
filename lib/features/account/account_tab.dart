@@ -35,11 +35,14 @@ class AccountTab extends ConsumerWidget {
               CircleAvatar(
                 radius: 36,
                 backgroundColor: colors.primaryContainer,
-                child: Text(_initial(user?.username),
+                child: Text(_initial(user?.displayName),
                     style: text.headlineMedium?.copyWith(color: colors.onPrimaryContainer)),
               ),
               const Gap(AppSpacing.md),
-              Text(user?.username ?? '', style: text.titleLarge),
+              Text(user?.displayName ?? '', style: text.titleLarge),
+              // Ad soyad varsa kullanıcı adı altında küçük: girişte bu yazılıyor
+              if (user != null && user.displayName != user.username)
+                Text(user.username, style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
               const Gap(AppSpacing.xs),
               if (user != null)
                 Container(
