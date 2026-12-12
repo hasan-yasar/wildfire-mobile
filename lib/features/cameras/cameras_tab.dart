@@ -1,19 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Cameras sekmesi (açılış sekmesi). 12.6'da 2×2 canlı ızgara olacak; şimdilik yer tutucu.
+import 'mjpeg_view.dart';
+
+/// Cameras sekmesi (açılış sekmesi). 12.6'da 2×2 canlı ızgara olacak.
+/// GEÇİCİ (12.5 testi): sadece kamera 1'in canlı yayını.
 class CamerasTab extends StatelessWidget {
   const CamerasTab({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.videocam_outlined, size: 48, color: Theme.of(context).colorScheme.outline),
-          const SizedBox(height: 12),
-          const Text('Live cameras will appear here'),
-        ],
+    return const Padding(
+      padding: EdgeInsets.all(16),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: AspectRatio(aspectRatio: 16 / 9, child: MjpegView(cameraId: 1)),
       ),
     );
   }

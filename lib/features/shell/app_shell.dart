@@ -70,7 +70,10 @@ class AppShell extends ConsumerWidget {
             // Alerts'e dönünce kaydırma yeri ve filtre korunur (12.4 kararı).
             child: IndexedStack(
               index: tab.index,
-              children: const [CamerasTab(), AlertsTab(), AccountTab()],
+              children: [
+                // Gizli sekmeler TickerMode(false): içlerindeki canlı yayınlar ve animasyonlar durur
+                for (final t in ShellTab.values) TickerMode(enabled: t == tab, child: _tabContent(t)),
+              ],
             ),
           ),
         ],
@@ -89,6 +92,12 @@ class AppShell extends ConsumerWidget {
       ),
     );
   }
+
+  static Widget _tabContent(ShellTab tab) => switch (tab) {
+        ShellTab.cameras => const CamerasTab(),
+        ShellTab.alerts => const AlertsTab(),
+        ShellTab.account => const AccountTab(),
+      };
 
   static Widget _withBadge(ShellTab tab, Widget icon, int newCount) {
     if (tab != ShellTab.alerts) {

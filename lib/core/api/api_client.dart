@@ -115,6 +115,18 @@ class ApiClient {
     return Uint8List.fromList(response.data!);
   }
 
+  /// GET isteği atar ve cevabı bitmesini beklemeden parça parça verir (örn. canlı MJPEG yayını).
+  /// Bearer token ve 401 → refresh → tekrar dene diğer istekler gibi çalışır (bağlantı kurulurken).
+  /// [cancelToken] iptal edilince ya da dönen akışa abonelik bırakılınca HTTP bağlantısı kapanır.
+  Future<Stream<Uint8List>> getStream(String path, {CancelToken? cancelToken}) async {
+    final response = await _dio.get<ResponseBody>(
+      path,
+      options: Options(responseType: ResponseType.stream), // gövdeyi biriktirme, geldikçe ver
+      cancelToken: cancelToken,
+    );
+    return response.data!.stream;
+  }
+
   void close() {
     _dio.close(force: true);
     _retryDio.close(force: true);
