@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/config/server_config.dart';
+import '../../core/widgets/app_logo.dart';
 import '../settings/server_address_dialog.dart';
 import 'auth_notifier.dart';
 
@@ -80,19 +80,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(Icons.local_fire_department, size: 64, color: colors.primary),
-                      const Gap(AppSpacing.sm),
+                      // Marka başlığı (13.6): logo + ad + kısa tanım
+                      const Center(child: AppLogo(size: 80)),
+                      const Gap(AppSpacing.lg),
                       Text('Wildfire Alerts', textAlign: TextAlign.center, style: text.headlineMedium),
                       const Gap(AppSpacing.xs),
-                      Text('Sign in to continue', textAlign: TextAlign.center,
+                      Text('Early smoke and flame detection', textAlign: TextAlign.center,
                           style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
                       const Gap(AppSpacing.xxl),
+                      // Hata: düz kırmızı yazı yerine ikonlu, renkli şerit → gözden kaçmaz
+                      if (_error != null) ...[
+                        _ErrorBanner(message: _error!),
+                        const Gap(AppSpacing.lg),
+                      ],
                       TextFormField(
                         controller: _usernameController,
                         decoration: const InputDecoration(
                           labelText: 'Username',
-                          prefixIcon: Icon(Icons.person),
-                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.person_outline),
                         ),
                         autocorrect: false,
                         enableSuggestions: false,
@@ -100,16 +105,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         autofillHints: const [AutofillHints.username],
                         validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your username' : null,
                       ),
-                      const Gap(AppSpacing.lg),
+                      const Gap(AppSpacing.md),
                       TextFormField(
                         controller: _passwordController,
                         obscureText: _obscurePassword,
                         decoration: InputDecoration(
                           labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock),
-                          border: const OutlineInputBorder(),
+                          prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
-                            icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
+                            icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                             tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                             onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                           ),
@@ -121,22 +125,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onFieldSubmitted: (_) => _submit(),
                         validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
                       ),
-                      if (_error != null) ...[
-                        const Gap(AppSpacing.lg),
-                        Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.error)),
-                      ],
                       const Gap(AppSpacing.xl),
                       FilledButton(
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                         onPressed: _submitting ? null : _submit,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                          child: _submitting
-                              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Text('Sign in'),
-                        ),
+                        child: _submitting
+                            ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Text('Sign in'),
                       ),
-                      const Gap(AppSpacing.xl),
-                      const ServerAddressTile(),
+                      const Gap(AppSpacing.xxl),
+                      // Sunucu ayarı: sönük küçük bağlantı (son kullanıcının işi değil)
+                      const Center(child: ServerSettingsLink()),
                     ],
                   ),
                 ),
@@ -149,64 +148,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-/// "Server: http://…:8080" + düzenle + bağlantıyı test et. Giriş ve hata ekranında kullanılıyor.
-class ServerAddressTile extends ConsumerStatefulWidget {
-  const ServerAddressTile({super.key});
+/// Giriş hatası şeridi: "Invalid username or password", "Too many failed attempts…", oturum süresi doldu…
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
 
-  @override
-  ConsumerState<ServerAddressTile> createState() => _ServerAddressTileState();
-}
-
-class _ServerAddressTileState extends ConsumerState<ServerAddressTile> {
-  bool _testing = false;
-
-  Future<void> _testConnection() async {
-    setState(() => _testing = true);
-    final messenger = ScaffoldMessenger.of(context);
-    String message;
-    try {
-      await ref.read(apiClientProvider).ping();
-      message = 'Connected to the server';
-    } catch (e) {
-      message = friendlyErrorMessage(e);
-    }
-    if (!mounted) return;
-    setState(() => _testing = false);
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
+  final String message;
 
   @override
   Widget build(BuildContext context) {
-    final serverUrl = ref.watch(serverUrlProvider);
     final colors = Theme.of(context).colorScheme;
-
-    return Card(
-      child: Column(
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(color: colors.errorContainer, borderRadius: BorderRadius.circular(12)),
+      child: Row(
         children: [
-          ListTile(
-            leading: const Icon(Icons.dns),
-            title: const Text('Server'),
-            subtitle: Text(serverUrl),
-            trailing: IconButton(
-              icon: const Icon(Icons.edit),
-              tooltip: 'Change server address',
-              onPressed: () => showDialog<void>(context: context, builder: (_) => const ServerAddressDialog()),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _testing ? null : _testConnection,
-                icon: _testing
-                    ? SizedBox(height: 16, width: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary))
-                    : const Icon(Icons.wifi_tethering),
-                label: const Text('Test connection'),
-              ),
-            ),
-          ),
+          Icon(Icons.error_outline, color: colors.onErrorContainer),
+          const Gap(AppSpacing.md),
+          Expanded(child: Text(message, style: TextStyle(color: colors.onErrorContainer))),
         ],
       ),
     );

@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/api/api_client.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/app_logo.dart';
+import '../../core/widgets/status_view.dart';
 import '../notifications/notification_taps.dart';
+import '../settings/server_address_dialog.dart';
 import '../shell/app_shell.dart';
 import 'auth_notifier.dart';
 import 'login_screen.dart';
@@ -24,14 +26,17 @@ class AuthGate extends ConsumerWidget {
         SignedIn() => const NotificationTapHandler(child: AppShell()),
         SignedOut() => const LoginScreen(),
       },
-      loading: () => const Scaffold(
+      // Açılış: logo + ince ilerleme çubuğu. 13.7'deki açılış (splash) ekranının görsel devamı.
+      loading: () => Scaffold(
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
-              Gap(AppSpacing.lg),
-              Text('Signing in…'),
+              const AppLogo(size: 80),
+              const Gap(AppSpacing.xl),
+              const SizedBox(width: 120, child: LinearProgressIndicator()),
+              const Gap(AppSpacing.md),
+              Text('Signing in…', style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
@@ -41,25 +46,15 @@ class AuthGate extends ConsumerWidget {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Icon(Icons.cloud_off, size: 48),
-                    const Gap(AppSpacing.md),
-                    Text(friendlyErrorMessage(error), textAlign: TextAlign.center),
-                    const Gap(AppSpacing.lg),
-                    FilledButton.icon(
-                      onPressed: () => ref.invalidate(authProvider), // build()'i baştan çalıştır
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Retry'),
-                    ),
-                    const Gap(AppSpacing.xl),
-                    const ServerAddressTile(),
-                  ],
-                ),
+              child: Column(
+                children: [
+                  StatusView.error(
+                    title: 'Could not connect',
+                    error: error,
+                    onRetry: () => ref.invalidate(authProvider), // build()'i baştan çalıştır
+                  ),
+                  const ServerSettingsLink(),
+                ],
               ),
             ),
           ),

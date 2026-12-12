@@ -19,6 +19,11 @@ abstract final class AppColors {
   /// Flask'a ulaşılamıyor / bilinmiyor
   static const offline = Color(0xFF9E9E9E);
 
+  // --- Marka (logo) gradyanı: turuncu → kırmızı. "Kırmızı = alarm" kuralının TEK istisnası:
+  // sadece logoda (giriş/açılış ekranı, uygulama ikonu) kullanılır, uygulama içinde değil (13.6 kararı).
+  static const brandStart = Color(0xFFFFA726);
+  static const brandEnd = Color(0xFFE53935);
+
   // --- Ana renk (mavi): butonlar, seçili sekme, bağlantılar ---
   static const primaryLight = Color(0xFF1565C0);
   static const primaryDark = Color(0xFF7CB4F5); // koyu zeminde okunabilsin diye daha açık ton
