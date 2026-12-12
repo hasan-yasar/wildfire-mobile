@@ -41,7 +41,7 @@ class WildfireApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Wildfire Alerts',
       theme: ThemeData(colorSchemeSeed: Colors.deepOrange), // 13. adımda profesyonelleşecek
-      home: const AuthGate(), // giriş yoksa LoginScreen, varsa HomeScreen
+      home: const AuthGate(), // giriş yoksa LoginScreen, varsa AppShell (alt çubuklu kabuk)
     );
   }
 }

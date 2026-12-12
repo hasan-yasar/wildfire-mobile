@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
-import '../home/home_screen.dart';
 import '../notifications/notification_taps.dart';
+import '../shell/app_shell.dart';
 import 'auth_notifier.dart';
 import 'login_screen.dart';
 
 /// Uygulamanın kapısı: oturum durumuna göre hangi ekranın görüneceğine karar verir.
-/// Spring benzetmesi: Security filtresi gibi; giriş yoksa korunan ekrana (HomeScreen) hiç ulaşılamaz.
+/// Spring benzetmesi: Security filtresi gibi; giriş yoksa korunan ekrana (AppShell) hiç ulaşılamaz.
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
 
@@ -20,7 +20,7 @@ class AuthGate extends ConsumerWidget {
       // switch + sealed class: SignedIn/SignedOut dışında bir durum olamaz, derleyici bunu biliyor
       data: (state) => switch (state) {
         // Bildirime dokunulduysa detay ekranı ancak giriş yapılmışken açılır (11.6)
-        SignedIn() => const NotificationTapHandler(child: HomeScreen()),
+        SignedIn() => const NotificationTapHandler(child: AppShell()),
         SignedOut() => const LoginScreen(),
       },
       loading: () => const Scaffold(

@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/format/time_format.dart';
-import '../alerts/alert_models.dart';
-import '../alerts/alert_providers.dart';
+import 'alert_models.dart';
+import 'alert_providers.dart';
 
 class SummaryCard extends ConsumerWidget {
   const SummaryCard({super.key});

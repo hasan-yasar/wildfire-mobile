@@ -14,8 +14,8 @@ final pushTokenServiceProvider = Provider<PushTokenService>(
   (ref) => PushTokenService(ref.watch(apiClientProvider), ref.watch(firebaseMessagingProvider)),
 );
 
-/// Giriş yapılmışken (HomeScreen açıkken) çalışır: token'ı backend'e kaydeder ve FCM token'ı
-/// değiştirirse yenisini de kaydeder. HomeScreen kapanınca (çıkış) autoDispose → ref.onDispose
+/// Giriş yapılmışken (AppShell açıkken) çalışır: token'ı backend'e kaydeder ve FCM token'ı
+/// değiştirirse yenisini de kaydeder. AppShell kapanınca (çıkış) autoDispose → ref.onDispose
 /// aboneliği kapatır. Spring benzetmesi: ömrü ekrana bağlı bir bean'in @PostConstruct/@PreDestroy'u.
 final pushRegistrationProvider = FutureProvider.autoDispose<void>((ref) async {
   final service = ref.watch(pushTokenServiceProvider);

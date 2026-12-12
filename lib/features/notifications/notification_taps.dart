@@ -66,7 +66,7 @@ final notificationTapsProvider = Provider<void>((ref) {
   }());
 });
 
-/// Sadece GİRİŞ YAPILMIŞKEN ekranda olan sarmalayıcı (AuthGate: SignedIn → bu → HomeScreen).
+/// Sadece GİRİŞ YAPILMIŞKEN ekranda olan sarmalayıcı (AuthGate: SignedIn → bu → AppShell).
 /// Bekleyen alarm varsa detay ekranını açar. Böylece detay isteği her zaman oturum hazırken gider:
 /// uygulama kapalıyken bildirime dokunulursa önce "Signing in…", sonra ana ekran, sonra detay açılır.
 class NotificationTapHandler extends ConsumerStatefulWidget {

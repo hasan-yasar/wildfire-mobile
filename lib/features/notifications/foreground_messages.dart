@@ -6,10 +6,10 @@ import '../alerts/alert_list_notifier.dart';
 import '../alerts/alert_providers.dart';
 import 'local_notifications.dart';
 
-/// Uygulama ön plandayken (HomeScreen açıkken) gelen FCM mesajlarını dinler:
+/// Uygulama ön plandayken (AppShell açıkken) gelen FCM mesajlarını dinler:
 ///   1) fire_alerts kanalıyla bildirim gösterir (Android ön planda kendisi göstermiyor),
 ///   2) özet kartını ve listeyi yeniler: yeni alarm aşağı çekmeden görünür.
-/// HomeScreen kapanınca (çıkış) autoDispose → abonelik kapanır; giriş yokken bildirim gösterilmez.
+/// AppShell kapanınca (çıkış) autoDispose → abonelik kapanır; giriş yokken bildirim gösterilmez.
 final foregroundMessagesProvider = Provider.autoDispose<void>((ref) {
   final local = ref.watch(localNotificationsProvider);
 

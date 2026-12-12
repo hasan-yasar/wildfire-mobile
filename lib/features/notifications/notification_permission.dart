@@ -32,7 +32,7 @@ class NotificationPermissionNotifier extends AsyncNotifier<bool> {
   }
 }
 
-/// Ana ekranın üstündeki uyarı: bildirimler kapalıysa görünür, açıksa yer kaplamaz.
+/// Kabuğun (AppShell) başlığının altındaki uyarı, her sekmede görünür: bildirimler kapalıysa görünür, açıksa yer kaplamaz.
 /// Ayrıca ilk açılışta izni ister (11. adım kararı: girişten hemen sonra).
 class NotificationPermissionBanner extends ConsumerStatefulWidget {
   const NotificationPermissionBanner({super.key});
@@ -71,7 +71,7 @@ class _NotificationPermissionBannerState extends ConsumerState<NotificationPermi
 
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Card(
         color: colors.errorContainer,
         child: Padding(
