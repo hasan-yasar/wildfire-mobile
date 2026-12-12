@@ -62,20 +62,21 @@ lib/
     widgets/                      status_view (hata/boş ekran, compact), skeleton (SkeletonPulse/SkeletonBox),
                                   section_label, app_logo (AppLogo alev + CoreAiLogo)
   features/
-    auth/   auth_api, auth_notifier (AuthState: SignedIn/SignedOut), auth_gate, login_screen
+    auth/   auth_api, auth_notifier (AuthState: SignedIn/SignedOut), auth_gate, login_screen, register_screen (davet koduyla kayıt)
     shell/  app_shell (alt NavigationBar: Cameras | Alerts | Account; IndexedStack + TickerMode; Alerts'te NEW rozeti)
     cameras/ camera_api (Camera, camerasProvider), cameras_tab (2 sütunlu ızgara + altında StatsSection), camera_tile (+ CameraHeader),
              mjpeg_view (canlı oynatıcı), camera_fullscreen_page (yatay PageView), camera_status_polling (5 sn mixin)
     alerts/ alerts_tab (filtre + özet + liste), summary_card, alert_api, alert_models, alert_providers, alert_list_notifier,
             alert_tile, alert_detail_screen, alert_status_actions
-    account/ account_tab (kullanıcı, sunucu, bildirim izni, çıkış)
+    account/ account_tab (kullanıcı, sunucu, bildirim izni, ADMIN'e Users, tema, çıkış)
+    admin/  admin_models (AppUser, Invite), admin_api (usersProvider, invitesProvider), users_screen (15.4)
     stats/  stats_models (AlertStats), stats_providers (statsRangeProvider 7/30, alertStatsProvider), stats_section (kartlar + grafikler)
     settings/ server_address_dialog (+ "Test connection", ServerSettingsLink)
     notifications/ push_token_service (FCM token kaydı), notification_permission (izin + uyarı kartı),
                    local_notifications (fire_alerts kanalı, ön plan bildirimi), foreground_messages (onMessage),
                    notification_taps (dokunuş → pendingAlertId → NotificationTapHandler → detay)
 test/  alert_models_test, api_client_test, auth_interceptors_test (FakeServer adapter ile), pending_alert_test, mjpeg_parser_test,
-       status_view_test, time_format_test, alert_grouping_test, summary_card_test, stats_test
+       status_view_test, time_format_test, alert_grouping_test, summary_card_test, stats_test, register_screen_test, users_screen_test
 assets/ fonts/ (Inter, SIL OFL), icon/ (ikon + splash kaynakları), brand/ (CoreAI logosu, koyu/açık varyant)
 tools/ adb_reverse.sh (localhost:8080 tüneli; --watch), generate_icons.swift (ikon/splash PNG üreticisi), brand/coreAI.jpeg (kaynak logo)
 ```
@@ -155,6 +156,14 @@ tools/ adb_reverse.sh (localhost:8080 tüneli; --watch), generate_icons.swift (i
     sabit, paket yok). 4 kart (tespit, yanlış alarm oranı, ort. tespit/müdahale süresi), `fl_chart` ile günlük yığılmış çubuk,
     kamera başına yatay çubuklar. Aşağı çekince ve açık alarm toplamı değişince yenilenir.
   - ⚠️ Row içindeki içi boş `ColoredBox`/`Container` yükseklik seçemez → `crossAxisAlignment: stretch` (yoksa 0 px, görünmez).
+- **Kayıt ve kullanıcı yönetimi (15. adım):**
+  - Giriş ekranında "Have an invite code? Create account" → `RegisterScreen` (ad, soyad, kod, şifre + tekrar; kurallar backend'le
+    aynı). Kayıt iki aşamalı: `AuthNotifier.register` token'ları kaydedip üretilen kullanıcı adını döner → "Account created" penceresi
+    (dışına dokunarak kapanmaz) → `finishSignIn` ile ana ekran. Tek aşama olsaydı AuthGate ana ekrana geçer, ad görünmeden kaybolurdu.
+  - `SignedIn.displayName` (ad soyad, yoksa kullanıcı adı); Account başlığında ad + altında kullanıcı adı.
+  - Account → ADMINISTRATION → **Users** (sadece ADMIN): kullanıcılar (anahtar = aktif/pasif, kapatırken onay; çöp kutusu = kalıcı
+    silme, kırmızı onay; kendi satırında "You"), davet kodları (durum + aktifse iptal), sağ altta **Invite** → rol seçici (varsayılan
+    Operator) → kod penceresi (büyük kod + Copy, "will not be shown again"). Paylaşım için paket yok, panoya kopyalama.
 - Liste: "Load more" butonu, sayfa 20, id ile tekrar ayıklama; filtre `alertFilterProvider`'da.
 - **Log'a token düşmez:** `LogInterceptor(request: false, requestHeader: false)` (`extra` içinde gönderilen token var).
 - Release'de: sunucu adresi sadece `https://`, hata ayrıntısı gösterilmez ("Something went wrong.").
