@@ -164,6 +164,9 @@ tools/ adb_reverse.sh (localhost:8080 tüneli; --watch), generate_icons.swift (i
   - Account → ADMINISTRATION → **Users** (sadece ADMIN): kullanıcılar (anahtar = aktif/pasif, kapatırken onay; çöp kutusu = kalıcı
     silme, kırmızı onay; kendi satırında "You"), davet kodları (durum + aktifse iptal), sağ altta **Invite** → rol seçici (varsayılan
     Operator) → kod penceresi (büyük kod + Copy, "will not be shown again"). Paylaşım için paket yok, panoya kopyalama.
+- **Rozet/liste yenileme (14. adım):** `alerts/alert_polling.dart` (AppShell ile yaşar) özeti 5 sn'de bir sorar, değişince
+  `AlertListNotifier.refreshTop()` çağırır (sadece ilk sayfa; "Load more" ile açılan sayfalar korunur). Yenilemeyi **bildirime bağlama**:
+  backend yağmur korumasında bildirim atlıyor, o alarmlar ekranda görünmüyordu. `alert_polling_test`.
 - Liste: "Load more" butonu, sayfa 20, id ile tekrar ayıklama; filtre `alertFilterProvider`'da.
 - **Log'a token düşmez:** `LogInterceptor(request: false, requestHeader: false)` (`extra` içinde gönderilen token var).
 - Release'de: sunucu adresi sadece `https://`, hata ayrıntısı gösterilmez ("Something went wrong.").
