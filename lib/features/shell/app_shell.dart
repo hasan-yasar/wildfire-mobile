@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../account/account_tab.dart';
+import '../alerts/alert_polling.dart';
 import '../alerts/alert_providers.dart';
 import '../alerts/alerts_tab.dart';
 import '../cameras/cameras_tab.dart';
@@ -48,6 +49,9 @@ class AppShell extends ConsumerWidget {
 
     // Uygulama açıkken gelen bildirimleri göster + listeyi/özeti yenile (11. adım; önceden HomeScreen'deydi)
     ref.watch(foregroundMessagesProvider);
+
+    // Bildirimi gelmeyen alarmlar da görünsün: özet 5 sn'de bir, değişince liste
+    ref.watch(alertPollingProvider);
 
     // Bildirim kaydı (PUT /api/devices). ref.listen provider'ı çalıştırır ve hatayı loglar; ekranı yeniden çizmez.
     ref.listen(pushRegistrationProvider, (_, next) {

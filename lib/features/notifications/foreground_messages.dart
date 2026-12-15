@@ -2,7 +2,6 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../alerts/alert_list_notifier.dart';
 import '../alerts/alert_providers.dart';
 import '../cameras/camera_api.dart';
 import 'local_notifications.dart';
@@ -17,8 +16,7 @@ final foregroundMessagesProvider = Provider.autoDispose<void>((ref) {
   final subscription = FirebaseMessaging.onMessage.listen((message) {
     debugPrint('[PUSH] Foreground message for alert ${message.data['alertId']}');
     local.showAlert(message);
-    ref.invalidate(alertSummaryProvider);
-    ref.invalidate(alertListProvider); // parametresiz: bütün filtrelerin listeleri
+    ref.invalidate(alertSummaryProvider); // özet değişince liste de yenilenir (alert_polling.dart)
     ref.invalidate(camerasProvider);   // kırmızı çerçeve ve rozet 5 sn'yi beklemeden
   });
   ref.onDispose(subscription.cancel);

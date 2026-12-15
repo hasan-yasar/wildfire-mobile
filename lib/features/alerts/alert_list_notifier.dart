@@ -51,6 +51,34 @@ class AlertListNotifier extends AsyncNotifier<AlertListState> {
     return AlertListState(items: page.items, hasNext: page.hasNext);
   }
 
+  /// Sadece ilk sayfayı yeniden ister ve listenin başına yerleştirir. invalidate'ten farkı: "Load more" ile
+  /// açılmış sayfalar kapanmaz, kullanıcı listenin ortasındayken başa atılmaz.
+  Future<void> refreshTop() async {
+    final before = state.value;
+    if (before == null || before.isLoadingMore) return; // ilk yükleme ya da sayfa isteği sürüyor
+    try {
+      final page = await ref.read(alertApiProvider).list(status: status, page: 0, size: _pageSize);
+      if (!ref.mounted) return;
+      final current = state.value;
+      if (current == null || current.isLoadingMore) return; // beklerken başka istek başladı: ona dokunma
+
+      // Liste yeniden eskiye sıralı: ilk sayfanın en eskisinden daha eski olanlar aynen kalır
+      // Ortak öğe yoksa (uzun aradan sonra 20'den çok yeni alarm) arada boşluk kalırdı → sadece ilk sayfa
+      final currentIds = current.items.map((a) => a.id).toSet();
+      final overlaps = page.items.any((a) => currentIds.contains(a.id));
+      final tail = page.hasNext && overlaps
+          ? current.items.where((a) => a.id < page.items.last.id).toList()
+          : const <Alert>[];
+      state = AsyncData(AlertListState(
+        items: [...page.items, ...tail],
+        hasNext: tail.isEmpty ? page.hasNext : current.hasNext,
+      ));
+      if (tail.isEmpty) _nextPage = 1;
+    } catch (_) {
+      // Arka plan yenilemesi: hata olursa eldeki liste kalsın. Kullanıcı aşağı çekerse hatayı görür.
+    }
+  }
+
   Future<void> loadMore() async {
     final current = state.value;
     // Liste yoksa, devamı yoksa ya da zaten yükleniyorsa hiçbir şey yapma (çift tıklama koruması)
