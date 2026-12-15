@@ -8,6 +8,7 @@ import '../../core/widgets/status_view.dart';
 import '../../core/format/time_format.dart';
 import '../../core/theme/status_colors.dart';
 import '../auth/auth_notifier.dart';
+import 'alert_delete.dart';
 import 'alert_models.dart';
 import 'alert_providers.dart';
 import 'alert_status_actions.dart';
@@ -33,7 +34,20 @@ class AlertDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       // Başlık kamera adı (13.5): operatör için "Alert #32" bir şey ifade etmez. Numara en altta "Alert ID" satırında.
-      appBar: AppBar(title: Text(alert?.cameraName ?? 'Alert')),
+      appBar: AppBar(
+        title: Text(alert?.cameraName ?? 'Alert'),
+        actions: [
+          if (alert != null && isAdmin)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Delete alert',
+              onPressed: () async {
+                final deleted = await confirmAndDeleteAlerts(context, ref, [alert]);
+                if (deleted && context.mounted) Navigator.of(context).pop(); // silinen alarmın ekranında kalma
+              },
+            ),
+        ],
+      ),
       bottomNavigationBar: actions,
       body: detail.when(
         data: (alert) => RefreshIndicator(

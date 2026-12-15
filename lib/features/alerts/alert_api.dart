@@ -42,6 +42,9 @@ class AlertApi {
     return Alert.fromJson(await _client.patchJson('/api/alerts/$id/status', {'status': status.wire}));
   }
 
+  /// DELETE /api/alerts {"ids": [...]} → alarmlar ve fotoğrafları kalıcı silinir. Sadece ADMIN (değilse 403).
+  Future<void> delete(List<int> ids) => _client.deleteJson('/api/alerts', {'ids': ids});
+
   /// GET /api/alerts/{id}/image (JPEG). Sadece alert.hasImage == true ise çağrılmalı.
   Future<Uint8List> image(int id) {
     return _client.getBytes('/api/alerts/$id/image');

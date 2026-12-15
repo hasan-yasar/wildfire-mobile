@@ -7,6 +7,8 @@ import '../../core/theme/status_colors.dart';
 import '../../core/widgets/section_label.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_view.dart';
+import '../auth/auth_notifier.dart';
+import 'alert_delete.dart';
 import 'alert_list_notifier.dart';
 import 'alert_models.dart';
 import 'alert_providers.dart';
@@ -23,6 +25,34 @@ class AlertsTab extends ConsumerWidget {
     final filter = ref.watch(alertFilterProvider);
     final alerts = ref.watch(alertListProvider(filter)); // seçili filtrenin listesi
 
+    final auth = ref.watch(authProvider).value;
+    final isAdmin = auth is SignedIn && auth.isAdmin;
+
+    // Çoklu seçim (sadece ADMIN): listede artık olmayan id'ler sayılmaz
+    final selection = ref.watch(alertSelectionProvider);
+    final loaded = alerts.value?.items ?? const <Alert>[];
+    final selected = loaded.where((a) => selection.contains(a.id)).toList();
+
+    // Geri tuşu önce seçimi kapatsın. Sekme gizliyken (TickerMode kapalı) karışma.
+    final blockBack = selected.isNotEmpty && TickerMode.valuesOf(context).enabled;
+
+    return PopScope(
+      canPop: !blockBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) ref.read(alertSelectionProvider.notifier).clear();
+      },
+      child: Column(
+        children: [
+          // Listenin dışında: aşağı kaydırınca da görünür kalsın
+          if (selected.isNotEmpty) _SelectionBar(selected: selected, loaded: loaded),
+          Expanded(child: _list(ref, context, filter, alerts, isAdmin, selected.isNotEmpty)),
+        ],
+      ),
+    );
+  }
+
+  Widget _list(WidgetRef ref, BuildContext context, AlertStatus? filter, AsyncValue<AlertListState> alerts,
+      bool isAdmin, bool selecting) {
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(alertSummaryProvider);
@@ -50,7 +80,7 @@ class AlertsTab extends ConsumerWidget {
             data: (list) => [
               if (list.items.isEmpty) _EmptyAlerts(filter: filter),
               // Günlere göre gruplar: "TODAY", "YESTERDAY", "01 DEC" başlığı + o günün satırları tek kartta
-              for (final day in groupByDay(list.items)) _DayGroup(alerts: day),
+              for (final day in groupByDay(list.items)) _DayGroup(alerts: day, isAdmin: isAdmin, selecting: selecting),
               // Sonraki sayfa gelmedi: liste kalır, altta tek satırlık hata + Retry (aynı isteği tekrar dener)
               if (list.loadMoreError != null)
                 StatusView.error(
@@ -82,6 +112,46 @@ class AlertsTab extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Seçim açıkken listenin üstünde duran çubuk: kapat, "3 selected", yüklenmiş olanların hepsini seç, sil
+class _SelectionBar extends ConsumerWidget {
+  const _SelectionBar({required this.selected, required this.loaded});
+
+  final List<Alert> selected;
+  final List<Alert> loaded;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    final notifier = ref.read(alertSelectionProvider.notifier);
+
+    return Material(
+      color: colors.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        child: Row(
+          children: [
+            IconButton(icon: const Icon(Icons.close), tooltip: 'Cancel selection', onPressed: notifier.clear),
+            Expanded(
+              child: Text('${selected.length} selected', style: Theme.of(context).textTheme.titleMedium),
+            ),
+            IconButton(
+              icon: const Icon(Icons.select_all),
+              tooltip: 'Select all loaded alerts',
+              onPressed: selected.length == loaded.length ? null : () => notifier.selectAll(loaded.map((a) => a.id)),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              color: colors.error,
+              tooltip: 'Delete selected alerts',
+              onPressed: () => confirmAndDeleteAlerts(context, ref, selected),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -221,13 +291,18 @@ List<List<Alert>> groupByDay(List<Alert> alerts) {
 }
 
 /// Bir günün başlığı ve satırları (aralarında ince çizgi)
-class _DayGroup extends StatelessWidget {
-  const _DayGroup({required this.alerts});
+class _DayGroup extends ConsumerWidget {
+  const _DayGroup({required this.alerts, required this.isAdmin, required this.selecting});
 
   final List<Alert> alerts;
+  final bool isAdmin;
+  final bool selecting;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selection = ref.watch(alertSelectionProvider);
+    void toggle(int id) => ref.read(alertSelectionProvider.notifier).toggle(id);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -239,7 +314,14 @@ class _DayGroup extends StatelessWidget {
             children: [
               for (final (i, alert) in alerts.indexed) ...[
                 if (i > 0) const Divider(height: 1, indent: 68), // ikonun sağından başlasın
-                AlertTile(key: ValueKey(alert.id), alert: alert),
+                AlertTile(
+                  key: ValueKey(alert.id),
+                  alert: alert,
+                  selected: selection.contains(alert.id),
+                  // Seçim açıkken dokunmak detayı açmaz, seçer/bırakır
+                  onTap: selecting ? () => toggle(alert.id) : null,
+                  onLongPress: isAdmin ? () => toggle(alert.id) : null,
+                ),
               ],
             ],
           ),
