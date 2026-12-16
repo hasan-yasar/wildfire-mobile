@@ -109,7 +109,7 @@ The included `google-services.json` belongs to this project's Firebase app. To r
 State is managed with Riverpod, without code generation. Every request goes through a single HTTP client, so authentication and error handling live in one place.
 
 ```mermaid
-flowchart LR
+flowchart TB
     U["Screens"] --> R["Riverpod<br/>providers"]
     R --> C["API client<br/>dio"]
     C --> T["Token refresh"]
